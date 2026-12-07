@@ -48,12 +48,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.example.R
 import com.example.features.permissions.InstalledAppPermissionInfo
 import com.example.features.permissions.InstalledAppsScanResult
 import com.example.security.firewall.AppSecurityPosture
@@ -503,31 +505,35 @@ private fun AppOriginAndTamperCard(posture: AppSecurityPosture) {
           modifier = Modifier.semantics { heading() },
         )
       }
-      Text(
-        text =
-          "Installationsquelle: ${posture.installerSourceLabel} · Signer: ${posture.signerCount} (${posture.signerSha256Prefix ?: "—"})",
-        style = MonoTokenTextStyle,
-        color = MaterialTheme.colorScheme.primary,
-      )
-      Text(
-        text = posture.malwareVerdict.userExplanation,
-        style = MaterialTheme.typography.bodySmall,
-        color = MaterialTheme.colorScheme.onSurface,
-      )
-      Text(
-        text = "Fehlalarm-Einordnung: ${posture.malwareVerdict.falsePositiveRisk}",
-        style = MaterialTheme.typography.bodySmall,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-      )
-
-      if (posture.tamperSignals.isNotEmpty()) {
-        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
-        posture.tamperSignals.forEach { signal ->
+      SelectableDiagnosticContent {
+        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
           Text(
-            text = "• ${signal.label}: ${signal.detail}",
+            text =
+              "Installationsquelle: ${posture.installerSourceLabel} · Signer: ${posture.signerCount} (${posture.signerSha256Prefix ?: "—"})",
+            style = MonoTokenTextStyle,
+            color = MaterialTheme.colorScheme.primary,
+          )
+          Text(
+            text = posture.malwareVerdict.userExplanation,
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurface,
+          )
+          Text(
+            text = "Fehlalarm-Einordnung: ${posture.malwareVerdict.falsePositiveRisk}",
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
           )
+
+          if (posture.tamperSignals.isNotEmpty()) {
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
+            posture.tamperSignals.forEach { signal ->
+              Text(
+                text = "• ${signal.label}: ${signal.detail}",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+              )
+            }
+          }
         }
       }
     }
@@ -606,16 +612,20 @@ private fun AppNetworkActivityCard(
         }
       }
 
-      Text(
-        text = networkProfile.activityTierLabel,
-        style = MaterialTheme.typography.labelLarge,
-        color = MaterialTheme.colorScheme.primary,
-      )
-      Text(
-        text = networkProfile.formattedTransferSummary,
-        style = MaterialTheme.typography.bodySmall,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-      )
+      SelectableDiagnosticContent {
+        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+          Text(
+            text = networkProfile.activityTierLabel,
+            style = MaterialTheme.typography.labelLarge,
+            color = MaterialTheme.colorScheme.primary,
+          )
+          Text(
+            text = networkProfile.formattedTransferSummary,
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+          )
+        }
+      }
 
       FlowRow(
         horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -782,6 +792,11 @@ private fun RethinkRulesActionsCard(
           Spacer(modifier = Modifier.width(8.dp))
           Text("Aktive Regeln für Rethink kopieren")
         }
+        Text(
+          text = stringResource(R.string.clipboard_sensitive_disclosure),
+          style = MaterialTheme.typography.labelSmall,
+          color = MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = 0.85f),
+        )
       }
 
       FilledTonalButton(
@@ -950,11 +965,13 @@ private fun RethinkFirewallRuleToggleItem(
         }
       }
 
-      Text(
-        text = rule.rethinkSettingPath,
-        style = MonoTokenTextStyle,
-        color = MaterialTheme.colorScheme.primary,
-      )
+      SelectableDiagnosticContent {
+        Text(
+          text = rule.rethinkSettingPath,
+          style = MonoTokenTextStyle,
+          color = MaterialTheme.colorScheme.primary,
+        )
+      }
     }
   }
 }
