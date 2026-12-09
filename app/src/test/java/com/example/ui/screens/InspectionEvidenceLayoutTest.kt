@@ -1,6 +1,7 @@
 package com.example.ui.screens
 
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
@@ -13,6 +14,7 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import com.example.core.evidence.ObservationStatus
 import com.example.devicecare.ObservationDisplayRow
+import com.example.ui.components.NativeCopyActionButton
 import com.example.ui.theme.FormwerkTheme
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -21,7 +23,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
-/** Regression for physical Android-15 QA-02: narrow German diagnostics may not collapse. */
+/** Regression for physical Android-15 QA-02 & PR34: narrow German diagnostics & copy controls stay readable. */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [36])
 class InspectionEvidenceLayoutTest {
@@ -61,6 +63,14 @@ class InspectionEvidenceLayoutTest {
                   ),
                 ),
             )
+            NativeCopyActionButton(
+              buttonText = "Diagnose-Bericht kopieren",
+              clipLabel = "Lokaler Gerätestatus",
+              provideCopyText = { "$longLabel: $longValue" },
+              testTagName = "qa_copy_button",
+              isSensitive = true,
+              modifier = Modifier.fillMaxWidth(),
+            )
           }
         }
       }
@@ -78,6 +88,9 @@ class InspectionEvidenceLayoutTest {
     val value =
       rule.onNodeWithTag("qa_profile_value", useUnmergedTree = true)
         .fetchSemanticsNode().boundsInRoot
+    val copyBtn =
+      rule.onNodeWithTag("qa_copy_button", useUnmergedTree = true)
+        .fetchSemanticsNode().boundsInRoot
 
     assertTrue("Viewport must be positive", viewport.width > 0f)
     assertTrue("Width $widthDp: label may not overflow to the right", label.right <= viewport.right + 1f)
@@ -85,6 +98,8 @@ class InspectionEvidenceLayoutTest {
     assertTrue("Width $widthDp: label/value must not overlap", label.bottom <= value.top + 1f)
     assertTrue("Width $widthDp: labels must not collapse to one character", label.width > 80f)
     assertTrue("Width $widthDp: values must use the available width", value.width > 80f)
+    assertTrue("Width $widthDp: copy button fits inside viewport", copyBtn.right <= viewport.right + 1f)
+    assertTrue("Width $widthDp: copy button >= 48dp touch target", copyBtn.height >= 47.5f)
   }
 
   @Test

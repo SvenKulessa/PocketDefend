@@ -173,4 +173,94 @@ class BatteryTrendChartTest {
       .onNodeWithTag("battery_trend_active_point_banner")
       .assertTextContains("4,21 V", substring = true)
   }
+
+  @Test
+  fun `filterLast24Hours keeps recent samples and drops samples older than 24 hours`() {
+    val now = 2_000_000_000_000L
+    val oldPoint =
+      BatteryTrendPoint(
+        observedAtMillis = now - BatteryTrendRecorder.TWENTY_FOUR_HOURS_MILLIS - 1_000L,
+        percent = 95,
+        temperatureCelsius = 26f,
+        voltageMillivolts = 4200,
+        healthCondition = BatteryHealthCondition.GOOD,
+        chargingStatus = ChargingStatus.DISCHARGING,
+      )
+    val edgePoint =
+      BatteryTrendPoint(
+        observedAtMillis = now - 3_600_000L,
+        percent = 74,
+        temperatureCelsius = 29.5f,
+        voltageMillivolts = 4020,
+        healthCondition = BatteryHealthCondition.GOOD,
+        chargingStatus = ChargingStatus.DISCHARGING,
+      )
+    val currentPoint =
+      BatteryTrendPoint(
+        observedAtMillis = now,
+        percent = 68,
+        temperatureCelsius = 30.1f,
+        voltageMillivolts = 3980,
+        healthCondition = BatteryHealthCondition.GOOD,
+        chargingStatus = ChargingStatus.DISCHARGING,
+      )
+
+    val filtered = BatteryTrendRecorder.filterLast24Hours(listOf(oldPoint, edgePoint, currentPoint), now)
+    assertEquals(2, filtered.size)
+    assertEquals(74, filtered.first().percent)
+    assertEquals(68, filtered.last().percent)
+  }
+
+  @Test
+  fun `inspectionDashboardDisplays24HourBatteryTrendCardAndTriggersRefresh`() {
+    val now = System.currentTimeMillis()
+    var refreshClicks = 0
+    val recentPoints =
+      listOf(
+        BatteryTrendPoint(
+          observedAtMillis = now - 7_200_000L,
+          percent = 84,
+          temperatureCelsius = 28.0f,
+          voltageMillivolts = 4120,
+          healthCondition = BatteryHealthCondition.GOOD,
+          chargingStatus = ChargingStatus.DISCHARGING,
+        ),
+        BatteryTrendPoint(
+          observedAtMillis = now - 60_000L,
+          percent = 78,
+          temperatureCelsius = 29.2f,
+          voltageMillivolts = 4050,
+          healthCondition = BatteryHealthCondition.GOOD,
+          chargingStatus = ChargingStatus.DISCHARGING,
+        ),
+      )
+
+    composeTestRule.setContent {
+      FormwerkTheme {
+        com.example.ui.screens.InspectionScreen(
+          uiState = DeviceCareUiState(batteryTrendHistory = recentPoints),
+          onStartInspection = {},
+          onCycleThemeMode = {},
+          onSettingsMessage = {},
+          onOpenBatteryMonitor = {},
+          onOpenAiAdvisor = {},
+          onOpenCloudSync = {},
+          onOpenSystemSecurity = {},
+          onOpenPrivacySummary = {},
+          onOpenAppPermissions = {},
+          onRefreshBatteryTrend = { refreshClicks++ },
+        )
+      }
+    }
+    composeTestRule.waitForIdle()
+
+    composeTestRule
+      .onNodeWithTag("devicecare_scroll_content")
+      .performScrollToNode(hasTestTag("battery_health_trend_card"))
+    composeTestRule
+      .onNodeWithTag("battery_trend_sample_count")
+      .assertTextContains("2 Messpunkte")
+    composeTestRule.onNodeWithTag("battery_trend_refresh_button").performScrollTo().performClick()
+    assertEquals(1, refreshClicks)
+  }
 }

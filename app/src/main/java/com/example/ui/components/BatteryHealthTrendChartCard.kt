@@ -24,11 +24,13 @@ import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.outlined.Timeline
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -71,6 +73,10 @@ private data class PlottedBatteryPoint(
 fun BatteryHealthTrendChartCard(
   history: List<BatteryTrendPoint>,
   modifier: Modifier = Modifier,
+  title: String = "Akku-Zustand & Verlauf",
+  subtitle: String = "Live-Trend aus Gerätesensoren",
+  onRefreshBattery: (() -> Unit)? = null,
+  isRefreshingBattery: Boolean = false,
 ) {
   var selectedMetric by remember { mutableStateOf(BatteryTrendMetric.LEVEL) }
   var inspectedIndex by remember(history.size, selectedMetric) { mutableStateOf<Int?>(null) }
@@ -131,13 +137,13 @@ fun BatteryHealthTrendChartCard(
           )
           Column {
             Text(
-              text = "Akku-Zustand & Verlauf",
+              text = title,
               style = MaterialTheme.typography.titleMedium,
               color = MaterialTheme.colorScheme.onSurface,
               modifier = Modifier.semantics { heading() },
             )
             Text(
-              text = "Live-Trend aus Gerätesensoren",
+              text = subtitle,
               style = MaterialTheme.typography.labelSmall,
               color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -155,6 +161,22 @@ fun BatteryHealthTrendChartCard(
             modifier =
               Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
                 .testTag("battery_trend_sample_count"),
+          )
+        }
+      }
+
+      if (onRefreshBattery != null) {
+        FilledTonalButton(
+          onClick = onRefreshBattery,
+          enabled = !isRefreshingBattery,
+          modifier =
+            Modifier.fillMaxWidth()
+              .minimumInteractiveComponentSize()
+              .testTag("battery_trend_refresh_button"),
+        ) {
+          Text(
+            if (isRefreshingBattery) "Akku-Messpunkt wird gelesen …"
+            else "Akku-Messpunkt für 24h-Verlauf erfassen"
           )
         }
       }

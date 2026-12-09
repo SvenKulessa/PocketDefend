@@ -42,11 +42,18 @@
     <string name="export_apps_cancel">Abbrechen</string>
     <string name="brand_logo_description">DeviceCare KI Markenlogo</string>
     <string name="hub_telemetry_title">System-Zustand</string>
-    <string name="hub_telemetry_subtitle_idle">Speicher, Akku &amp; Arbeitsspeicher · erst nach manuellem Start</string>
+    <string name="hub_telemetry_subtitle_idle">Akku, Speicher, RAM &amp; Firewall-Alarme · erst nach manuellem Start</string>
     <string name="hub_telemetry_subtitle_live">Lokale Momentaufnahme · rein im Arbeitsspeicher</string>
     <string name="hub_modules_title">Zentrale Werkzeuge</string>
     <string name="low_battery_alert_title" formatted="false">Akku-Warnung unter 20 %</string>
     <string name="low_battery_alert_channel_name">Akku-Warnungen</string>
     <string name="low_battery_alert_channel_desc" formatted="false">Lokale Hinweise, wenn der Akkustand im Akkubetrieb unter 20 % fällt.</string>
     <string name="privacy_concerns_title">Datenschutz-Hinweise</string>
+    <string name="action_copy_hardware_report">Hardware-Bericht kopieren</string>
+    <string name="action_copy_inspection_summary">Diagnose-Bericht kopieren</string>
+    <string name="action_copy_own_app_identity">App-Signatur kopieren</string>
+    <string name="action_copy_security_evidence">Prüfergebnisse kopieren</string>
+    <string name="action_copy_privacy_summary">Datenschutz-Bericht kopieren</string>
+    <string name="action_copy_rethink_profile">Schutzprofil kopieren</string>
+    <string name="clipboard_sensitive_disclosure">Mit EXTRA_IS_SENSITIVE markiert (blendet ab Android 13 die Vorschau aus; kein Zugriffsschutz).</string>
 </resources>

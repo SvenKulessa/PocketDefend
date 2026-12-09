@@ -3,6 +3,7 @@ package com.example.ui.screens
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
@@ -16,11 +17,16 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import com.example.R
+import com.example.devicecare.DiagnosticClipboardFormatter
+import com.example.ui.components.NativeCopyActionButton
+import com.example.ui.components.SelectableDiagnosticContent
 
 /**
  * An independent, user-initiated and offline-first security update workflow.
@@ -68,15 +74,30 @@ fun SystemSecurityWorkflowScreen(
                     } else {
                         Text("Lokale Prüfergebnisse", modifier = Modifier.semantics { heading() },
                             style = MaterialTheme.typography.titleMedium)
-                        evidenceLines.forEach { line ->
-                            Text(
-                                line
-                                    .replace("NOT_PROVEN", "Lokal nicht bestätigt")
-                                    .replace("lokale Evidence", "lokale Prüfergebnisse")
-                                    .replace("Evidence:", "Prüfbasis:")
-                                    .replace(" [VERIFIED: System-API]", "")
-                            )
+                        val displayLines = evidenceLines.map { line ->
+                            line
+                                .replace("NOT_PROVEN", "Lokal nicht bestätigt")
+                                .replace("lokale Evidence", "lokale Prüfergebnisse")
+                                .replace("Evidence:", "Prüfbasis:")
+                                .replace(" [VERIFIED: System-API]", "")
                         }
+                        SelectableDiagnosticContent {
+                            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                displayLines.forEach { formattedLine ->
+                                    Text(formattedLine)
+                                }
+                            }
+                        }
+                        NativeCopyActionButton(
+                            buttonText = stringResource(R.string.action_copy_security_evidence),
+                            clipLabel = "System- & Google-Sicherheitscheck",
+                            provideCopyText = {
+                                DiagnosticClipboardFormatter.formatSystemSecurityEvidence(displayLines)
+                            },
+                            testTagName = "system_security_copy_button",
+                            isSensitive = true,
+                            modifier = Modifier.fillMaxWidth(),
+                        )
                     }
                 }
                 Text("Manuelle Schritte", modifier = Modifier.semantics { heading() },
