@@ -102,7 +102,7 @@ val guardedReleaseTasks = setOf(
   "signReleaseBundle", "bundleRelease", "assembleRelease",
 )
 tasks.configureEach {
-  if (name in guardedReleaseTasks) dependsOn(verifyReleaseSigningCredentials)
+  if (this.name in guardedReleaseTasks) dependsOn(verifyReleaseSigningCredentials)
 }
 
 // Configure the Secrets Gradle Plugin to use .env and .env.example files

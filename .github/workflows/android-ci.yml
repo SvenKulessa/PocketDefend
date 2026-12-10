@@ -155,23 +155,74 @@ jobs:
           done
           missing_path="$RUNNER_TEMP/nonexistent-release-key-${GITHUB_RUN_ID}.jks"
           test ! -e "$missing_path"
-          log="$(mktemp)"
-          trap 'rm -f -- "$log"' EXIT
+          scratch="$(mktemp -d)"
+          trap 'rm -rf -- "$scratch"' EXIT
+          log="$scratch/gradle.log"
           if env -u STORE_PASSWORD -u KEY_PASSWORD KEYSTORE_PATH="$missing_path" gradle --no-daemon :app:verifyReleaseSigningCredentials >"$log" 2>&1; then
             echo "Missing release credentials were accepted"; exit 1
           fi
           grep -Fq "RELEASE_SIGNING_CREDENTIALS_MISSING" "$log"
+          echo "SIGNING_NEGATIVE_MISSING_CREDENTIALS=PASS"
           if env STORE_PASSWORD=" " KEY_PASSWORD=" " KEYSTORE_PATH="$missing_path" gradle --no-daemon :app:verifyReleaseSigningCredentials >"$log" 2>&1; then
             echo "Blank release credentials were accepted"; exit 1
           fi
           grep -Fq "RELEASE_SIGNING_CREDENTIALS_MISSING" "$log"
+          echo "SIGNING_NEGATIVE_BLANK_CREDENTIALS=PASS"
           # Synthetic non-secret placeholders exercise only the missing-file branch.
           if env STORE_PASSWORD=x KEY_PASSWORD=x KEYSTORE_PATH="$missing_path" gradle --no-daemon :app:verifyReleaseSigningCredentials >"$log" 2>&1; then
             echo "Missing release keystore was accepted"; exit 1
           fi
           grep -Fq "RELEASE_SIGNING_KEYSTORE_UNAVAILABLE" "$log"
-          env -u STORE_PASSWORD -u KEY_PASSWORD KEYSTORE_PATH="$missing_path" gradle --no-daemon :app:bundleRelease :app:assembleRelease --dry-run >"$log" 2>&1
-          grep -Fq ":app:verifyReleaseSigningCredentials" "$log"
+          echo "SIGNING_NEGATIVE_MISSING_KEYSTORE=PASS"
+          # No key material: a zero-length fixture exercises the empty-file rejection.
+          touch "$scratch/empty-fixture"
+          if env STORE_PASSWORD=x KEY_PASSWORD=x KEYSTORE_PATH="$scratch/empty-fixture" gradle --no-daemon :app:verifyReleaseSigningCredentials >"$log" 2>&1; then
+            echo "Empty release keystore was accepted"; exit 1
+          fi
+          grep -Fq "RELEASE_SIGNING_KEYSTORE_UNAVAILABLE" "$log"
+          echo "SIGNING_NEGATIVE_EMPTY_KEYSTORE=PASS"
+          # Inspect Gradle's actual graph, not version-dependent --dry-run text.
+          cat >"$scratch/signing-graph.init.gradle" <<'GROOVY'
+          gradle.taskGraph.whenReady { graph ->
+            def requested = gradle.startParameter.taskNames
+            if (requested.size() != 1) {
+              throw new GradleException('SIGNING_GRAPH_EXPECTED_ONE_TARGET')
+            }
+            def target = requested[0]
+            def guard = ':app:verifyReleaseSigningCredentials'
+            def tasks = graph.allTasks
+            def paths = tasks.collect { it.path }
+            if (!paths.contains(target)) {
+              throw new GradleException('SIGNING_GRAPH_TARGET_MISSING')
+            }
+            if (target == ':app:assembleDebug') {
+              if (paths.contains(guard)) {
+                throw new GradleException('SIGNING_GRAPH_DEBUG_CONTAMINATED')
+              }
+            } else {
+              if (!paths.contains(guard) || paths.indexOf(guard) >= paths.indexOf(target)) {
+                throw new GradleException('SIGNING_GRAPH_RELEASE_GUARD_MISSING')
+              }
+              def protectedNames = ['validateSigningRelease', 'packageRelease', 'packageReleaseBundle',
+                                    'signReleaseBundle', 'bundleRelease', 'assembleRelease']
+              tasks.findAll { it.project.path == ':app' && protectedNames.contains(it.name) }.each { task ->
+                if (!task.taskDependencies.getDependencies(task).any { it.path == guard }) {
+                  throw new GradleException('SIGNING_GRAPH_DIRECT_DEPENDENCY_MISSING: ' + task.name)
+                }
+              }
+            }
+            println('SIGNING_GRAPH_PASS: ' + target)
+          }
+          GROOVY
+          for target in :app:bundleRelease :app:assembleRelease :app:assembleDebug; do
+            if ! env -u STORE_PASSWORD -u KEY_PASSWORD KEYSTORE_PATH="$missing_path" gradle --no-daemon --no-configuration-cache --console=plain --init-script "$scratch/signing-graph.init.gradle" "$target" --dry-run >"$log" 2>&1; then
+              echo "Signing graph verification failed: $target"
+              grep -Eo 'SIGNING_GRAPH_[A-Z_]+(: [A-Za-z]+)?' "$log" || true
+              exit 1
+            fi
+            grep -Fxq "SIGNING_GRAPH_PASS: $target" "$log" || { echo "Signing graph evidence missing: $target"; exit 1; }
+            echo "SIGNING_GRAPH_PASS: $target"
+          done
           echo "Release signing admission negative cases and task wiring passed."
 
       - name: Prepare internal debug signing key (never a release key)
