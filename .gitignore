@@ -16,6 +16,13 @@
 local.properties
 .env
 debug.keystore
+# Private signing stores: never track upload, release or persistent test keys.
+*.[jJ][kK][sS]
+*.[kK][eE][yY][sS][tT][oO][rR][eE]
+*.[jJ][cC][eE][kK][sS]
+*.[pP]12
+*.[pP][fF][xX]
+*.[pP][kK][cC][sS]12
 *-debug.log
 # Rethink personal data exports: no keys, traffic logs or captures in source control.
 *.rbk

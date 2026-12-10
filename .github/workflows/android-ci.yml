@@ -146,6 +146,34 @@ jobs:
         shell: bash
         run: rm -f -- devicecare-trivy-resolved.json
 
+      - name: Verify release signing admission without keys
+        shell: bash
+        run: |
+          set -euo pipefail
+          for candidate in my-upload-key.jks nested/release.JKS nested/test.keystore nested/store.jceks nested/store.p12 nested/store.pfx nested/store.pkcs12; do
+            git check-ignore --no-index --quiet -- "$candidate"
+          done
+          missing_path="$RUNNER_TEMP/nonexistent-release-key-${GITHUB_RUN_ID}.jks"
+          test ! -e "$missing_path"
+          log="$(mktemp)"
+          trap 'rm -f -- "$log"' EXIT
+          if env -u STORE_PASSWORD -u KEY_PASSWORD KEYSTORE_PATH="$missing_path" gradle --no-daemon :app:verifyReleaseSigningCredentials >"$log" 2>&1; then
+            echo "Missing release credentials were accepted"; exit 1
+          fi
+          grep -Fq "RELEASE_SIGNING_CREDENTIALS_MISSING" "$log"
+          if env STORE_PASSWORD=" " KEY_PASSWORD=" " KEYSTORE_PATH="$missing_path" gradle --no-daemon :app:verifyReleaseSigningCredentials >"$log" 2>&1; then
+            echo "Blank release credentials were accepted"; exit 1
+          fi
+          grep -Fq "RELEASE_SIGNING_CREDENTIALS_MISSING" "$log"
+          # Synthetic non-secret placeholders exercise only the missing-file branch.
+          if env STORE_PASSWORD=x KEY_PASSWORD=x KEYSTORE_PATH="$missing_path" gradle --no-daemon :app:verifyReleaseSigningCredentials >"$log" 2>&1; then
+            echo "Missing release keystore was accepted"; exit 1
+          fi
+          grep -Fq "RELEASE_SIGNING_KEYSTORE_UNAVAILABLE" "$log"
+          env -u STORE_PASSWORD -u KEY_PASSWORD KEYSTORE_PATH="$missing_path" gradle --no-daemon :app:bundleRelease :app:assembleRelease --dry-run >"$log" 2>&1
+          grep -Fq ":app:verifyReleaseSigningCredentials" "$log"
+          echo "Release signing admission negative cases and task wiring passed."
+
       - name: Prepare internal debug signing key (never a release key)
         shell: bash
         run: |
