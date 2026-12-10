@@ -8,6 +8,9 @@ plugins {
   alias(libs.plugins.google.services)
 }
 
+// Preserve AI Studio\'s existing explicit path and default upload-key location.
+val releaseKeystoreFile = file(System.getenv("KEYSTORE_PATH") ?: "${rootDir}/my-upload-key.jks")
+
 val playIntegrityEnabled = providers.gradleProperty("devicecare.playIntegrity")
   .map { it.toBooleanStrict() }
   .orElse(false)
@@ -31,8 +34,7 @@ android {
   // and updating Android apps in AI Studio.
   signingConfigs {
     create("release") {
-      val keystorePath = System.getenv("KEYSTORE_PATH") ?: "${rootDir}/my-upload-key.jks"
-      storeFile = file(keystorePath)
+      storeFile = releaseKeystoreFile
       storePassword = System.getenv("STORE_PASSWORD")
       keyAlias = "upload"
       keyPassword = System.getenv("KEY_PASSWORD")
@@ -74,6 +76,33 @@ android {
     includeInApk = false
     includeInBundle = true
   }
+}
+
+// Check only release entry points; ordinary debug builds and sync require no release key.
+// AGP still validates the actual keystore, alias and signing operation.
+val verifyReleaseSigningCredentials = tasks.register("verifyReleaseSigningCredentials") {
+  group = "verification"
+  description = "Reject missing release signing credentials without logging values or paths."
+  doLast {
+    val missing = listOf("STORE_PASSWORD", "KEY_PASSWORD").filter {
+      System.getenv(it).isNullOrBlank()
+    }
+    check(missing.isEmpty()) {
+      "RELEASE_SIGNING_CREDENTIALS_MISSING: " + missing.joinToString(", ")
+    }
+    check(releaseKeystoreFile.isFile && releaseKeystoreFile.canRead() &&
+      releaseKeystoreFile.length() > 0) {
+      "RELEASE_SIGNING_KEYSTORE_UNAVAILABLE"
+    }
+  }
+}
+
+val guardedReleaseTasks = setOf(
+  "validateSigningRelease", "packageRelease", "packageReleaseBundle",
+  "signReleaseBundle", "bundleRelease", "assembleRelease",
+)
+tasks.configureEach {
+  if (this.name in guardedReleaseTasks) dependsOn(verifyReleaseSigningCredentials)
 }
 
 // Configure the Secrets Gradle Plugin to use .env and .env.example files
