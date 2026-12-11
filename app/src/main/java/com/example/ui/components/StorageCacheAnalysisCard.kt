@@ -30,7 +30,15 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.minimumInteractiveComponentSize
+import androidx.compose.material3.AlertDialog
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalContext
+import android.app.ActivityManager
+import android.content.Context
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
@@ -56,7 +64,23 @@ fun StorageCacheAnalysisCard(
   onClearCacheItem: (StorageCacheItem) -> Unit,
   onOpenSystemStorageSettings: () -> Unit,
   modifier: Modifier = Modifier,
+  onReleaseDiagnosticMemory: (() -> Boolean)? = null,
 ) {
+  val context = LocalContext.current
+  var memoryReport by remember { mutableStateOf<String?>(null) }
+  var pendingCache by remember { mutableStateOf<StorageCacheItem?>(null) }
+  pendingCache?.let { item ->
+    AlertDialog(
+      onDismissRequest = { pendingCache = null },
+      title = { Text("Eigenen Cache löschen?") },
+      text = { Text("${item.displayName}: temporäre Dateien werden dauerhaft entfernt. Offene Exporte können betroffen sein.") },
+      confirmButton = {
+        Button(onClick = { pendingCache = null; onClearCacheItem(item) },
+          enabled = !isScanning && clearingItemId == null) { Text("Löschen") }
+      },
+      dismissButton = { OutlinedButton(onClick = { pendingCache = null }) { Text("Abbrechen") } },
+    )
+  }
   Card(
     modifier = modifier.fillMaxWidth().testTag("storage_cache_analysis_card"),
     shape = MaterialTheme.shapes.large,
@@ -91,7 +115,7 @@ fun StorageCacheAnalysisCard(
           }
           Column(modifier = Modifier.weight(1f)) {
             Text(
-              text = "Speicher- & Cache-Analyse (Eigene App)",
+              text = "Junk Cleaner · Speicher & Cache",
               style = MaterialTheme.typography.titleMedium,
               color = MaterialTheme.colorScheme.onSurface,
               modifier = Modifier.semantics { heading() },
@@ -106,13 +130,34 @@ fun StorageCacheAnalysisCard(
         }
       }
 
+      if (onReleaseDiagnosticMemory != null) {
+        Text("RAM Cleaner", style = MaterialTheme.typography.titleMedium,
+          modifier = Modifier.semantics { heading() })
+        Text("Gibt eigene temporäre Diagnose-Referenzen frei. Android verwaltet den System-RAM; keine fremden Prozesse werden beendet.",
+          style = MaterialTheme.typography.bodySmall)
+        OutlinedButton(
+          onClick = {
+            val before = readAvailableRam(context)
+            val released = onReleaseDiagnosticMemory()
+            val after = readAvailableRam(context)
+            memoryReport = if (!released) "Diagnose läuft. Bitte später erneut versuchen."
+              else "Eigene Diagnose-Referenzen zurückgesetzt. RAM verfügbar: ${before ?: "nicht messbar"} → ${after ?: "nicht messbar"}. Kein garantierter Freigabewert."
+          },
+          enabled = !isScanning && clearingItemId == null,
+          modifier = Modifier.testTag("ram_cleaner_button"),
+        ) { Text("RAM entlasten") }
+        memoryReport?.let { Text(it, style = MaterialTheme.typography.bodySmall,
+          modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }) }
+        HorizontalDivider()
+      }
+
       FlowRow(
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
       ) {
         Button(
           onClick = onStartStorageScan,
-          enabled = !isScanning,
+          enabled = !isScanning && clearingItemId == null,
           modifier = Modifier.minimumInteractiveComponentSize().testTag("storage_cache_scan_button"),
         ) {
           if (isScanning) {
@@ -241,7 +286,7 @@ fun StorageCacheAnalysisCard(
             StorageCacheItemRow(
               item = item,
               isClearing = clearingItemId == item.id,
-              onClearClick = { onClearCacheItem(item) },
+              onClearClick = { if (!isScanning && clearingItemId == null) pendingCache = item },
             )
           }
         }
@@ -329,3 +374,10 @@ private fun StorageCacheItemRow(
     }
   }
 }
+
+private fun readAvailableRam(context: Context): String? = runCatching {
+  val manager = context.getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager
+  val info = ActivityManager.MemoryInfo()
+  manager.getMemoryInfo(info)
+  OwnAppStorageCacheAnalyzer.formatByteSize(info.availMem)
+}.getOrNull()

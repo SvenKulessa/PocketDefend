@@ -89,6 +89,26 @@ class OwnAppStorageCacheAnalyzerTest {
   }
 
   @Test
+  fun symlinkOutsideCacheIsNotTraversed() {
+    val context = ApplicationProvider.getApplicationContext<Context>()
+    val target = File(context.filesDir, "cleaner_protected.bin").apply { writeText("keep") }
+    val dir = File(context.cacheDir, "cleaner_link_test").apply { mkdirs() }
+    val link = File(dir, "outside")
+    try {
+      java.nio.file.Files.createSymbolicLink(link.toPath(), target.toPath())
+      val root = OwnAppStorageCacheAnalyzer.analyze(context).items.first { it.id == "scope_internal_cache" }
+      val result = OwnAppStorageCacheAnalyzer.clearCacheItem(context, root.copy(targetPath = dir.path))
+      assertFalse(result.cleared)
+      assertTrue(target.exists())
+      assertEquals("keep", target.readText())
+    } finally {
+      link.delete()
+      dir.delete()
+      target.delete()
+    }
+  }
+
+  @Test
   fun storageCacheAnalysisCardRendersItemsWithClearCacheButtons() {
     val cacheItem =
       StorageCacheItem(
@@ -144,6 +164,11 @@ class OwnAppStorageCacheAnalyzerTest {
       .performScrollTo()
       .assertIsEnabled()
       .performClick()
+    assertEquals(null, clearedId)
+    rule.onNodeWithText("Abbrechen").performClick()
+    assertEquals(null, clearedId)
+    rule.onNodeWithTag("clear_cache_button_scope_internal_cache").performClick()
+    rule.onNodeWithText("Löschen").performClick()
     assertEquals("scope_internal_cache", clearedId)
 
     rule.onNodeWithTag("clear_cache_button_scope_code_cache")

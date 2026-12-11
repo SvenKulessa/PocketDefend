@@ -170,27 +170,21 @@ object OwnAppStorageCacheAnalyzer {
 
     val canonicalTarget = targetFile.canonicalFile
     val isCacheRootItself = allowedRoots.any { it == canonicalTarget }
-    val stats = measureDirectory(canonicalTarget)
-    val deletedAll =
-      if (isCacheRootItself) {
-        clearChildren(canonicalTarget)
-      } else {
-        canonicalTarget.deleteRecursively()
-      }
-    val remaining = if (canonicalTarget.exists()) measureDirectory(canonicalTarget).bytes else 0L
-    val freed = (stats.bytes - remaining).coerceAtLeast(0L)
-
-    return if (deletedAll || freed > 0L) {
+    if (canonicalTarget != File(targetFile.parentFile?.canonicalFile, targetFile.name)) {
+      return StorageClearOutcome(false, 0L, "Symbolischer Link blockiert.")
+    }
+    val (deletedAll, freed) = deleteBounded(canonicalTarget, isCacheRootItself)
+    return if (deletedAll) {
       StorageClearOutcome(
         cleared = true,
         freedBytes = freed,
-        message = "${item.displayName} geleert (${formatByteSize(freed)} freigegeben).",
+        message = "${item.displayName} geleert (${formatByteSize(freed)} gelöschte Dateigröße).",
       )
     } else {
       StorageClearOutcome(
         cleared = false,
-        freedBytes = 0L,
-        message = "${item.displayName} konnte nicht vollständig geleert werden.",
+        freedBytes = freed,
+        message = "${item.displayName} nicht vollständig geleert (${formatByteSize(freed)} gelöschte Dateigröße).",
       )
     }
   }
@@ -239,6 +233,7 @@ object OwnAppStorageCacheAnalyzer {
     if (!rootDir.exists() || !rootDir.isDirectory) return emptyList()
     return rootDir.listFiles().orEmpty()
       .mapNotNull { child ->
+        if (child.canonicalFile != File(rootDir.canonicalFile, child.name)) return@mapNotNull null
         val stats = measureDirectory(child)
         if (stats.bytes < thresholdBytes) return@mapNotNull null
         StorageCacheItem(
@@ -270,6 +265,7 @@ object OwnAppStorageCacheAnalyzer {
       for (child in children) {
         if (visited >= MAX_VISITED_FILES) break
         visited += 1
+        if (child.canonicalFile != File(dir.canonicalFile, child.name)) continue
         // Protect Preferences DataStore and system-internal app databases
         if (child.isDirectory && (child.name == "datastore" || child.name == "app_webview")) {
           continue
@@ -315,6 +311,7 @@ object OwnAppStorageCacheAnalyzer {
       for (child in current.listFiles().orEmpty()) {
         if (visited >= MAX_VISITED_FILES) break
         visited += 1
+        if (child.canonicalFile != File(current.canonicalFile, child.name)) continue
         if (child.isFile) {
           totalBytes += child.length().coerceAtLeast(0L)
           totalFiles += 1
@@ -328,15 +325,30 @@ object OwnAppStorageCacheAnalyzer {
     return DirStats(totalBytes, totalFiles)
   }
 
-  private fun clearChildren(dir: File): Boolean {
-    if (!dir.exists() || !dir.isDirectory) return false
-    var allOk = true
-    dir.listFiles().orEmpty().forEach { child ->
-      if (!child.deleteRecursively()) {
-        allOk = false
+  private fun deleteBounded(target: File, keepRoot: Boolean): Pair<Boolean, Long> {
+    var visited = 0
+    var bytes = 0L
+    fun walk(file: File, depth: Int, keep: Boolean): Boolean {
+      if (++visited > MAX_VISITED_FILES || depth > MAX_SCAN_DEPTH) return false
+      if (file.canonicalFile != file.absoluteFile) return false
+      if (!file.exists()) return true
+      if (file.isFile) {
+        if (keep) return false
+        val length = file.length().coerceAtLeast(0L)
+        if (!file.delete()) return false
+        bytes += length
+        return true
       }
+      if (!file.isDirectory) return false
+      val children = file.listFiles() ?: return false
+      var complete = true
+      for (child in children) {
+        if (visited >= MAX_VISITED_FILES) { complete = false; break }
+        if (!walk(child, depth + 1, false)) complete = false
+      }
+      return if (keep) complete else complete && file.delete()
     }
-    return allOk
+    return walk(target, 0, keepRoot) to bytes
   }
 
   fun formatByteSize(bytes: Long): String {
