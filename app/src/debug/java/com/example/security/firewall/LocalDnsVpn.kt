@@ -31,7 +31,6 @@ import kotlinx.coroutines.*
 import kotlinx.coroutines.sync.Semaphore
 
 /** Internal split DNS transport. Never register for boot, always-on, or release builds. */
-@RequiresApi(29)
 class LocalDnsVpn : VpnService() {
   private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
   private val manager by lazy { getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager }
@@ -44,6 +43,15 @@ class LocalDnsVpn : VpnService() {
   private var stopped = false
 
   override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+    if (Build.VERSION.SDK_INT < 29) {
+      stopSelf()
+      return START_NOT_STICKY
+    }
+    return startVpn(intent)
+  }
+
+  @RequiresApi(29)
+  private fun startVpn(intent: Intent?): Int {
     if (intent?.action == STOP) {
       finishSession("DNS-Filter aus")
       return START_NOT_STICKY
@@ -85,7 +93,7 @@ class LocalDnsVpn : VpnService() {
             check(ContextCompat.checkSelfPermission(this@LocalDnsVpn, Manifest.permission.ACCESS_NETWORK_STATE) == PackageManager.PERMISSION_GRANTED)
             check(!stopped && cm.activeNetwork == net && VpnService.prepare(this@LocalDnsVpn) == null)
             val device = requireNotNull(Builder().setSession("Firewall · " + level.title)
-              .setBlocking(true).setMtu(DnsFrame.MTU)
+              .setBlocking(true).setMetered(false).setMtu(DnsFrame.MTU)
               .addAddress(DnsFrame.LOCAL, 32).addRoute(DnsFrame.RESOLVER, 32)
               .addDnsServer(DnsFrame.RESOLVER).allowFamily(OsConstants.AF_INET6)
               .setUnderlyingNetworks(arrayOf(net)).establish())
@@ -109,6 +117,7 @@ class LocalDnsVpn : VpnService() {
     return START_NOT_STICKY
   }
 
+  @RequiresApi(29)
   private suspend fun pump(fd: ParcelFileDescriptor, net: Network, rules: DomainRules) = coroutineScope {
     val input = FileInputStream(fd.fileDescriptor)
     val output = FileOutputStream(fd.fileDescriptor)
@@ -125,7 +134,12 @@ class LocalDnsVpn : VpnService() {
       } else if (slots.tryAcquire()) {
         launch {
           try {
-            val answer = withTimeoutOrNull(4500L) { resolve(net, frame.question()) }
+            val answer = try {
+              withTimeoutOrNull(4500L) { resolve(net, frame.question()) }
+            } catch (_: IllegalArgumentException) {
+              // Unsupported question on this OS: fail this lookup, not the entire filter.
+              null
+            }
             ensureActive()
             val reply = frame.answer(answer)
             synchronized(writeLock) { output.write(reply) }
@@ -141,6 +155,7 @@ class LocalDnsVpn : VpnService() {
     }
   }
 
+  @RequiresApi(29)
   private suspend fun resolve(network: Network, request: ByteArray): ByteArray? =
     suspendCancellableCoroutine { continuation ->
       val signal = CancellationSignal()
@@ -164,9 +179,9 @@ class LocalDnsVpn : VpnService() {
   }
 
   private fun warn() {
-    if (!FirewallSession.alerts.value ||
-      ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED &&
-        Build.VERSION.SDK_INT >= 33) return
+    if (!FirewallSession.alerts.value) return
+    if (Build.VERSION.SDK_INT >= 33 &&
+      ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) return
     val now = SystemClock.elapsedRealtime()
     if (lastAlert?.let { now - it < 60000L } == true) return
     lastAlert = now
@@ -178,7 +193,9 @@ class LocalDnsVpn : VpnService() {
     } catch (_: SecurityException) { FirewallSession.alerts.value = false }
   }
 
-  override fun onRevoke() { mainExecutor.execute { finishSession("VPN-Berechtigung entzogen") } }
+  override fun onRevoke() {
+    android.os.Handler(android.os.Looper.getMainLooper()).post { finishSession("VPN-Berechtigung entzogen") }
+  }
   override fun onDestroy() {
     finishSession("DNS-Filter aus")
     super.onDestroy()

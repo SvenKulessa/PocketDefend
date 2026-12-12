@@ -33,6 +33,9 @@ class FirewallPanelTest {
       option.performScrollTo().performClick()
       option.assertIsSelected()
     }
+    rule.onNodeWithTag("firewall_start").performScrollTo().performClick()
+    rule.onNodeWithText("Abbrechen").performClick()
+    assertNull(FirewallSession.active.value)
     rule.onNodeWithTag("firewall_log_OFF").assertIsSelected()
     rule.onNodeWithTag("firewall_level_EVERYDAY").performScrollTo().performClick()
     rule.onNodeWithText("Diagnose ansehen und senden").performScrollTo().performClick()

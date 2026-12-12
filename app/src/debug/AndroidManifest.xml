@@ -7,6 +7,7 @@
     <application>
         <service
             android:name="com.example.security.firewall.LocalDnsVpn"
+            android:enabled="@bool/local_dns_vpn_supported"
             android:exported="false"
             android:foregroundServiceType="systemExempted"
             android:permission="android.permission.BIND_VPN_SERVICE">

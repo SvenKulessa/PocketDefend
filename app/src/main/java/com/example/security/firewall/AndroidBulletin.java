@@ -36,11 +36,14 @@ public final class AndroidBulletin {
             if (ids.size() > 2000) throw new IOException("Oversized bulletin");
         }
         if (ids.isEmpty()) throw new IOException("No references");
-        List<String> kinds = new ArrayList<>();
+        StringBuilder kinds = new StringBuilder();
         for (String code : new String[]{"EoP", "RCE", "ID", "DoS"}) {
-            if (Pattern.compile(">\\s*" + code + "\\s*<").matcher(html).find()) kinds.add(code);
+            if (Pattern.compile(">\\s*" + code + "\\s*<").matcher(html).find()) {
+                if (kinds.length() > 0) kinds.append(", ");
+                kinds.append(code);
+            }
         }
-        return new AndroidBulletin(date, ids.size(), kinds.isEmpty() ? "Typen offen" : String.join(", ", kinds));
+        return new AndroidBulletin(date, ids.size(), kinds.length() == 0 ? "Typen offen" : kinds.toString());
     }
 
     public static AndroidBulletin lookup() throws IOException {
