@@ -37,7 +37,13 @@ fun SystemSecurityFeatureScreen(onBack: () -> Unit) {
       SettingsLaunchResult.UNAVAILABLE -> "Einstellungen nicht verfügbar. $fallback"
     }
 
+  var showDevGuard by remember { mutableStateOf(false) }
+  if (showDevGuard) {
+    MobileDevGuardScreen(onBack = { showDevGuard = false })
+    return
+  }
   SystemSecurityWorkflowScreen(
+    onOpenDevGuard = { if (!busy) showDevGuard = true },
     busy = busy,
     evidenceLines = evidence,
     settingsMessage = message,
