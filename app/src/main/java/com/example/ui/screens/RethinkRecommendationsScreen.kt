@@ -96,7 +96,19 @@ fun RethinkRecommendationsScreen(
 
   val context = LocalContext.current
   val compact = uiState.preferences.compactDensity
-  var selectedProfile by remember { mutableStateOf(RethinkProfile.EVERYDAY) }
+  val prefs = remember(context) { context.getSharedPreferences("firewall", android.content.Context.MODE_PRIVATE) }
+  var selectedProfile by remember {
+    mutableStateOf(RethinkProfile.entries.find { it.name == prefs.getString("profile", null) } ?: RethinkProfile.EVERYDAY)
+  }
+  fun choose(profile: RethinkProfile) {
+    selectedProfile = profile
+    prefs.edit().putString("profile", profile.name).apply()
+  }
+  var panel by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
+  if (panel) {
+    FirewallPanel(selectedProfile, ::choose) { panel = false }
+    return
+  }
   var selectedCategory by remember { mutableStateOf<RethinkSettingCategory?>(null) }
 
   val scanResult = uiState.installedAppsScanResult
@@ -114,7 +126,7 @@ fun RethinkRecommendationsScreen(
     when (openDeviceSettings(Intent(Settings.ACTION_VPN_SETTINGS)) { context.startActivity(it) }) {
       SettingsLaunchResult.DIRECT -> Unit
       SettingsLaunchResult.GENERAL_SETTINGS ->
-        onShowSnackbar("Öffne in Android: Netzwerk & Internet → VPN → Rethink.")
+        onShowSnackbar("Öffne in Android: Netzwerk & Internet → VPN.")
       SettingsLaunchResult.UNAVAILABLE ->
         onShowSnackbar("Android-VPN-Einstellungen nicht direkt verfügbar.")
     }
@@ -128,14 +140,14 @@ fun RethinkRecommendationsScreen(
         title = {
           Column {
             Text(
-              text = "Rethink-Schutz & Firewall",
+              text = "Firewall",
               style = MaterialTheme.typography.titleLarge,
               maxLines = 1,
               overflow = TextOverflow.Ellipsis,
               modifier = Modifier.semantics { heading() },
             )
             Text(
-              text = "Empfehlungen für Firewall, DNS & Netzwerk",
+              text = "DNS & Netzwerk",
               style = MaterialTheme.typography.labelSmall,
               color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -192,17 +204,12 @@ fun RethinkRecommendationsScreen(
               modifier = Modifier.padding(top = 2.dp).size(20.dp),
             )
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-              Text(
-                text = "Kurz erklärt: Wie nutzt du diese Empfehlungen?",
-                style = MaterialTheme.typography.titleSmall,
-                color = MaterialTheme.colorScheme.onSecondaryContainer,
-                modifier = Modifier.semantics { heading() },
-              )
+              Button(onClick = { panel = true }, modifier = Modifier.testTag("firewall_open_panel")) {
+                Text("Firewall konfigurieren")
+              }
               Text(
                 text =
-                  "DeviceCare KI verändert keine VPN- oder Rethink-Einstellungen automatisch. " +
-                    "Wähle dein gewünschtes Sicherheitsprofil und übertrage die passenden Firewall-, " +
-                    "DNS- und Netzwerk-Schalter direkt in Rethink oder den Android-VPN-Einstellungen.",
+                  "DNS und Protokoll hier einrichten. App-Empfehlungen sind eine separate Merkliste.",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSecondaryContainer,
               )
@@ -315,7 +322,7 @@ fun RethinkRecommendationsScreen(
           verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
           Text(
-            text = "1. Schutzprofil wählen",
+            text = "Schutzstufe",
             style = MaterialTheme.typography.titleMedium,
             color = MaterialTheme.colorScheme.onBackground,
             modifier = Modifier.semantics { heading() },
@@ -328,7 +335,7 @@ fun RethinkRecommendationsScreen(
               val selected = profile == selectedProfile
               FilterChip(
                 selected = selected,
-                onClick = { selectedProfile = profile },
+                onClick = { choose(profile) },
                 label = { Text(profile.title) },
                 leadingIcon =
                   if (selected) {
@@ -351,7 +358,7 @@ fun RethinkRecommendationsScreen(
           )
           NativeCopyActionButton(
             buttonText = stringResource(R.string.action_copy_rethink_profile),
-            clipLabel = "Rethink-Schutzprofil ${selectedProfile.title}",
+            clipLabel = "Firewall-Profil ${selectedProfile.title}",
             provideCopyText = {
               DiagnosticClipboardFormatter.formatRethinkProfileRecommendations(
                 profile = selectedProfile,
@@ -375,7 +382,7 @@ fun RethinkRecommendationsScreen(
           verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
           Text(
-            text = "2. Empfehlungen nach Bereich",
+            text = "Manuelle Empfehlungen",
             style = MaterialTheme.typography.titleMedium,
             color = MaterialTheme.colorScheme.onBackground,
             modifier = Modifier.semantics { heading() },
@@ -438,9 +445,7 @@ fun RethinkRecommendationsScreen(
               )
               Text(
                 text =
-                  "DeviceCare KI liest keine laufenden Rethink-Regeln direkt aus dem VPN-Speicher. " +
-                    "Ob Always-on VPN und DNS-Filter aktiv sind, bleibt ohne deine Prüfung in Rethink " +
-                    "oder den Android-VPN-Einstellungen lokal unbestätigt.",
+                  "Eine Empfehlung oder ein Listentreffer belegt keinen Angriff. Die Einstellungen anderer VPNs können hier nicht bestätigt werden.",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onTertiaryContainer,
               )

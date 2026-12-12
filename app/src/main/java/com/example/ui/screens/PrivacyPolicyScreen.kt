@@ -71,17 +71,17 @@ private fun privacySections(isGerman: Boolean): List<PrivacySection> =
       PrivacySection(
         "storage",
         "5. Speicherung, Export und Löschung",
-        "Diagnose-, Akku-, Hardware- und Berechtigungsergebnisse bleiben ausschließlich flüchtig im Arbeitsspeicher und werden nicht automatisch als Verlauf gespeichert. Darstellungs- und Designwünsche liegen nur lokal auf deinem Gerät; ein Export als Datei (CSV/JSON) erfolgt nur auf deinen ausdrücklichen Wunsch über den Teilen-Dialog. Automatische Cloud-App-Backups sind deaktiviert. Optionale Cloud-Notizen werden erst nach aktiver Google-Anmeldung unter deinem Konto gesichert und können dort jederzeit geändert oder gelöscht werden.",
+        "Diagnose-, Akku-, Hardware- und Berechtigungsergebnisse bleiben ausschließlich flüchtig im Arbeitsspeicher und werden nicht automatisch als Verlauf gespeichert. Darstellungs- und Designwünsche liegen nur lokal auf deinem Gerät; ein Export als Datei (CSV/JSON) erfolgt nur auf deinen ausdrücklichen Wunsch über den Teilen-Dialog. Automatische Cloud-App-Backups sind deaktiviert. Optionale Cloud-Notizen werden erst nach aktiver Google-Anmeldung unter deinem Konto gesichert und können dort jederzeit geändert oder gelöscht werden. Die Firewall protokolliert nur auf Wunsch bis zu 256 Zeilen im Arbeitsspeicher. Enthalten sind Minuten und Ereigniskategorien oder über Android gemessene Byte-Differenzen aller Schnittstellen. Keine Domains, IPs oder Inhalte. Moduswechsel und Leeren entfernen den Puffer. Die Schutzstufe bleibt lokal gespeichert. Beim Teilen entsteht eine Cache-Kopie bis zum nächsten Teilen, manuellen Leeren oder zur Cache-Bereinigung. Gespeicherte oder geteilte Kopien außerhalb der App verwaltest du beim Empfänger.",
       ),
       PrivacySection(
         "network",
         "6. Übermittlung, Cloud-Funktionen und KI",
-        "Netzwerkzugriffe erfolgen ausschließlich für von dir ausdrücklich gestartete Online-Funktionen: optionale Anmeldung mit deinem Google-Konto für persönliche Cloud-Notizen sowie optionale Text- und Datenschutzberatung über den integrierten KI-Berater. Ohne deine aktive Nutzung dieser Funktionen sendet die lokale Prüfung keinerlei Diagnosedaten ins Internet. Werbe- oder Tracking-Dienste sind nicht enthalten.",
+        "Netzwerkzugriffe erfolgen ausschließlich für von dir ausdrücklich gestartete Online-Funktionen: optionale Anmeldung mit deinem Google-Konto für persönliche Cloud-Notizen sowie optionale Text- und Datenschutzberatung über den integrierten KI-Berater. Ohne deine aktive Nutzung dieser Funktionen sendet die lokale Prüfung keinerlei Diagnosedaten ins Internet. Werbe- oder Tracking-Dienste sind nicht enthalten. Eine manuelle Domainprüfung bleibt lokal. Beim optionalen Abruf des Android-Bulletins sieht Google die IP und den angeforderten Monat. Nur nach Sichtprüfung teilst du eine Diagnose mit einer ausgewählten App. Ein separater Versand der Vorschau an Google Firebase AI ist im aktuellen Firewall-Build gesperrt. Bei freigegebenem DNS-VPN gehen erlaubte Namen über den Android-Resolver an den jeweiligen DNS-Anbieter.",
       ),
       PrivacySection(
         "permission",
         "7. Berechtigungen und Sicherheit",
-        "Die App fordert keine sensiblen Zugriffsrechte wie Kamera, Mikrofon, Standort, Kontakte, VPN oder Bedienungshilfen an und nutzt keine System-Sonderrechte. Ab Android 13 wird eine Mitteilungsberechtigung nur dann angefragt, wenn du die lokale Akku-Warnung unter 20 % selbst einschaltest. Nicht verfügbare Messwerte werden klar als unbekannt oder nicht verfügbar gekennzeichnet.",
+        "Kein Zugriff auf Kamera, Mikrofon, Standort, Kontakte oder Bedienungshilfen. Das interne DNS-VPN benötigt eine gesonderte Freigabe und eine Android-Bestätigung. Es verarbeitet DNS-Namen lokal, nutzt den Netzwerkstatus und läuft als stoppbarer Vordergrunddienst. Ohne Dienstfreigabe erfolgt keine automatische Sperre. Android 13 und neuer fragt für freiwillige Akku- oder Firewall-Warnungen nach einer Mitteilungsberechtigung. Es gibt keinen externen Push-Dienst für Firewall-Treffer.",
       ),
       PrivacySection(
         "legal",
@@ -96,7 +96,7 @@ private fun privacySections(isGerman: Boolean): List<PrivacySection> =
       PrivacySection(
         "updates",
         "10. Änderungen dieser Erklärung",
-        "Fassung: 24.11.2026 – Vorabfassung. Bei Änderungen am Funktionsumfang, an Datenflüssen oder Speicherfristen werden diese Erklärung und die In-App-Ansicht gemeinsam aktualisiert. Vor einer öffentlichen Veröffentlichung wird eine frei erreichbare HTTPS-Datenschutzseite bereitgestellt.",
+        "Fassung: 12.12.2026 – Vorabfassung. Bei Änderungen am Funktionsumfang, an Datenflüssen oder Speicherfristen werden diese Erklärung und die In-App-Ansicht gemeinsam aktualisiert. Vor einer öffentlichen Veröffentlichung wird eine frei erreichbare HTTPS-Datenschutzseite bereitgestellt.",
       ),
     )
   } else {
@@ -124,17 +124,17 @@ private fun privacySections(isGerman: Boolean): List<PrivacySection> =
       PrivacySection(
         "storage",
         "5. Retention, export and deletion",
-        "Diagnostic, battery, hardware, and permission results remain transient in memory and are not automatically saved as history. Display preferences stay locally on your device; optional CSV/JSON file exports run only on explicit request via the system share sheet. Automatic cloud app backups are disabled. Optional Cloud Notes are stored under your Google account only after sign-in and can be edited or deleted there at any time.",
+        "Diagnostic, battery, hardware, and permission results remain transient in memory and are not automatically saved as history. Display preferences stay locally on your device; optional CSV/JSON file exports run only on explicit request via the system share sheet. Automatic cloud app backups are disabled. Optional Cloud Notes are stored under your Google account only after sign-in and can be edited or deleted there at any time. Optional firewall logging keeps up to 256 rows in memory. It records minutes and event categories or changes in Android byte counts across all network interfaces. No domains, IPs or content are logged. Clear or change modes to discard the buffer. The selected level is stored locally. Sharing creates a cached copy until the next share, manual clearing or cache eviction. Copies saved or received elsewhere remain under your control or that of the recipient.",
       ),
       PrivacySection(
         "network",
         "6. Transfers, cloud features and AI",
-        "Network access is used solely for online features you explicitly start: optional Google Sign-In for personal Cloud Notes and optional text/privacy guidance in the integrated AI Advisor. Without actively using those features, local inspection sends no diagnostic data over the internet. No advertising or tracking services are included.",
+        "Network access is used solely for online features you explicitly start: optional Google Sign-In for personal Cloud Notes and optional text/privacy guidance in the integrated AI Advisor. Without actively using those features, local inspection sends no diagnostic data over the internet. No advertising or tracking services are included. Manual domain checks stay local. When you request an Android bulletin, Google sees your IP and the requested month. You can share a previewed diagnostic with an app you choose. Separate transmission of the preview to Google Firebase AI is disabled in this firewall build. If the DNS VPN is approved and running, allowed names go to the network DNS provider through the Android resolver.",
       ),
       PrivacySection(
         "permission",
         "7. Permissions and security",
-        "The app never requests sensitive permissions such as camera, microphone, location, contacts, VPN, or accessibility services, and never uses privileged system overrides. On Android 13+, notification permission is requested only if you explicitly enable local low-battery (< 20%) alerts. Unavailable readings are clearly marked as unknown or unavailable.",
+        "No access to the camera, microphone, location, contacts or accessibility services. The internal DNS VPN requires separate approval and Android consent. It processes DNS names locally, checks network state and runs as a foreground service you can stop. No automatic blocking without service approval. Android 13 and later request notification permission for optional battery or firewall alerts. No remote push provider receives firewall events.",
       ),
       PrivacySection(
         "legal",
@@ -149,7 +149,7 @@ private fun privacySections(isGerman: Boolean): List<PrivacySection> =
       PrivacySection(
         "updates",
         "10. Changes to this policy",
-        "Version: 24 November 2026 – draft notice. Changes to features, data flows, or retention require updating this notice and the in-app view together. A publicly accessible HTTPS privacy page will be provided before public distribution.",
+        "Version: 12 December 2026 – draft notice. Changes to features, data flows, or retention require updating this notice and the in-app view together. A publicly accessible HTTPS privacy page will be provided before public distribution.",
       ),
     )
   }

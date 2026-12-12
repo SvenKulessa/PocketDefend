@@ -534,7 +534,7 @@ internal object AndroidHardwareCapabilityCollector {
         valueText = "Status ohne ACCESS_NETWORK_STATE verweigert · Adapter: $hwSummary",
         status = HardwareEvidenceStatus.PERMISSION_DENIED,
         provenance = ValueProvenance.MEASURED,
-        detailNote = "Fail-closed: ACCESS_NETWORK_STATE ist absichtlich nicht deklariert; nur Hardwareflags gelesen.",
+        detailNote = "Netzwerkstatus nicht verfügbar. Nur Hardwareflags gelesen.",
       )
     } catch (_: RuntimeException) {
       HardwareCapabilityItem(

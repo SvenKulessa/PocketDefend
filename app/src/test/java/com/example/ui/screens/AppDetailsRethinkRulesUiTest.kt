@@ -136,13 +136,13 @@ class AppDetailsRethinkRulesUiTest {
     rule.onNodeWithTag(sheetList).performScrollToNode(hasTestTag("app_rethink_rules_section_$pkg"))
     rule.onNodeWithTag("app_rethink_rules_section_$pkg").assertExists()
     // Default recommended: block_background, block_screen_off, block_mobile, enforce_dns = 4 of 5 active
-    rule.onNodeWithText("4/5 aktiv").assertExists()
+    rule.onNodeWithText("4/5 gewählt").assertExists()
 
-    // Toggle rule_block_all ON -> becomes 5/5 aktiv
+    // Toggle rule_block_all ON -> becomes 5/5 gewählt
     rule.onNodeWithTag(sheetList).performScrollToNode(hasTestTag("rethink_rule_switch_rule_block_all"))
     rule.onNodeWithTag("rethink_rule_switch_rule_block_all").performClick()
     rule.waitForIdle()
-    rule.onNodeWithText("5/5 aktiv").assertExists()
+    rule.onNodeWithText("5/5 gewählt").assertExists()
 
     // Copy active rules summary and verify actual Android ClipboardManager content + sensitivity
     val context = ApplicationProvider.getApplicationContext<Context>()
@@ -167,12 +167,12 @@ class AppDetailsRethinkRulesUiTest {
       snackbars.none { it.contains("kopiert") },
     )
 
-    // Reset overrides -> restores 4/5 aktiv
+    // Reset overrides -> restores 4/5 gewählt
     rule.onNodeWithTag(sheetList).performScrollToNode(hasTestTag("app_rethink_reset_$pkg"))
     rule.onNodeWithTag("app_rethink_reset_$pkg").performClick()
     rule.waitForIdle()
     rule.onNodeWithTag(sheetList).performScrollToNode(hasTestTag("app_rethink_rules_section_$pkg"))
     rule.waitForIdle()
-    rule.onNodeWithText("4/5 aktiv").assertExists()
+    rule.onNodeWithText("4/5 gewählt").assertExists()
   }
 }

@@ -647,7 +647,7 @@ fun AppPermissionsScreen(
               context = context,
               request =
                 ClipboardCopyRequest(
-                  label = "Rethink-Regeln ${activeDetailApp.appName}",
+                  label = "Firewall-Regeln ${activeDetailApp.appName}",
                   text = formattedText,
                   isSensitive = true,
                 ),
@@ -783,7 +783,7 @@ private fun InitialScanPromptView(
             modifier = Modifier.size(18.dp),
           )
           Spacer(modifier = Modifier.width(8.dp))
-          Text("Rethink Firewall-, DNS- & Netz-Empfehlungen")
+          Text("Firewall und DNS")
         }
       }
     }

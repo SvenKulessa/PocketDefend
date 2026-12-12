@@ -3,7 +3,7 @@
 > **VORABFASSUNG / NICHT FREIGEGEBEN.** Verantwortlicher, Postadresse, Datenschutzkontakt, Rechtsgrundlage, Support-Aufbewahrung und öffentlich erreichbare HTTPS-URL sind vor einer Store-Veröffentlichung verbindlich zu ergänzen. Wortlaut synchron mit der In-App-Ansicht, vorbehaltlich finaler juristischer Prüfung.
 
 - Produkt: DeviceCare KI
-- Fassung: 2026-11-24
+- Fassung: 2026-12-12
 - Öffentliche Datenschutz-URL: **Vor Freigabe nachweisen**
 
 ## 1. Verantwortlicher und Kontakt
@@ -24,15 +24,15 @@ Eine getrennt manuell gestartete Prüfung liest Android-Version, gemeldetes Sich
 
 ## 5. Speicherung, Export und Löschung
 
-Diagnose-, Akku-, Hardware- und Berechtigungsergebnisse bleiben ausschließlich flüchtig im Arbeitsspeicher und werden nicht automatisch als Verlauf gespeichert. Darstellungs- und Designwünsche liegen nur lokal auf deinem Gerät; ein Export als Datei (CSV/JSON) erfolgt nur auf deinen ausdrücklichen Wunsch über den Teilen-Dialog. Automatische Cloud-App-Backups sind deaktiviert. Optionale Cloud-Notizen werden erst nach aktiver Google-Anmeldung unter deinem Konto gesichert und können dort jederzeit geändert oder gelöscht werden.
+Diagnose-, Akku-, Hardware- und Berechtigungsergebnisse bleiben ausschließlich flüchtig im Arbeitsspeicher und werden nicht automatisch als Verlauf gespeichert. Darstellungs- und Designwünsche liegen nur lokal auf deinem Gerät; ein Export als Datei (CSV/JSON) erfolgt nur auf deinen ausdrücklichen Wunsch über den Teilen-Dialog. Automatische Cloud-App-Backups sind deaktiviert. Optionale Cloud-Notizen werden erst nach aktiver Google-Anmeldung unter deinem Konto gesichert und können dort jederzeit geändert oder gelöscht werden. Die Firewall protokolliert nur auf Wunsch bis zu 256 Zeilen im Arbeitsspeicher. Enthalten sind Minuten und Ereigniskategorien oder über Android gemessene Byte-Differenzen aller Schnittstellen. Keine Domains, IPs oder Inhalte. Moduswechsel und Leeren entfernen den Puffer. Die Schutzstufe bleibt lokal gespeichert. Beim Teilen entsteht eine Cache-Kopie bis zum nächsten Teilen, manuellen Leeren oder zur Cache-Bereinigung. Gespeicherte oder geteilte Kopien außerhalb der App verwaltest du beim Empfänger.
 
 ## 6. Übermittlung, Cloud-Funktionen und KI
 
-Netzwerkzugriffe erfolgen ausschließlich für von dir ausdrücklich gestartete Online-Funktionen: optionale Anmeldung mit deinem Google-Konto für persönliche Cloud-Notizen sowie optionale Text- und Datenschutzberatung über den integrierten KI-Berater. Ohne deine aktive Nutzung dieser Funktionen sendet die lokale Prüfung keinerlei Diagnosedaten ins Internet. Werbe- oder Tracking-Dienste sind nicht enthalten.
+Netzwerkzugriffe erfolgen ausschließlich für von dir ausdrücklich gestartete Online-Funktionen: optionale Anmeldung mit deinem Google-Konto für persönliche Cloud-Notizen sowie optionale Text- und Datenschutzberatung über den integrierten KI-Berater. Ohne deine aktive Nutzung dieser Funktionen sendet die lokale Prüfung keinerlei Diagnosedaten ins Internet. Werbe- oder Tracking-Dienste sind nicht enthalten. Eine manuelle Domainprüfung bleibt lokal. Beim optionalen Abruf des Android-Bulletins sieht Google die IP und den angeforderten Monat. Nur nach Sichtprüfung teilst du eine Diagnose mit einer ausgewählten App. Ein separater Versand der Vorschau an Google Firebase AI ist im aktuellen Firewall-Build gesperrt. Bei freigegebenem DNS-VPN gehen erlaubte Namen über den Android-Resolver an den jeweiligen DNS-Anbieter.
 
 ## 7. Berechtigungen und Sicherheit
 
-Die App fordert keine sensiblen Zugriffsrechte wie Kamera, Mikrofon, Standort, Kontakte, VPN oder Bedienungshilfen an und nutzt keine System-Sonderrechte. Ab Android 13 wird eine Mitteilungsberechtigung nur dann angefragt, wenn du die lokale Akku-Warnung unter 20 % selbst einschaltest. Nicht verfügbare Messwerte werden klar als unbekannt oder nicht verfügbar gekennzeichnet.
+Kein Zugriff auf Kamera, Mikrofon, Standort, Kontakte oder Bedienungshilfen. Das interne DNS-VPN benötigt eine gesonderte Freigabe und eine Android-Bestätigung. Es verarbeitet DNS-Namen lokal, nutzt den Netzwerkstatus und läuft als stoppbarer Vordergrunddienst. Ohne Dienstfreigabe erfolgt keine automatische Sperre. Android 13 und neuer fragt für freiwillige Akku- oder Firewall-Warnungen nach einer Mitteilungsberechtigung. Es gibt keinen externen Push-Dienst für Firewall-Treffer.
 
 ## 8. Rechtsgrundlage und Rechte
 
@@ -44,7 +44,7 @@ Kontaktdaten oder Hinweise, die außerhalb der App an den Support gesendet werde
 
 ## 10. Änderungen dieser Erklärung
 
-Fassung: 24.11.2026 – Vorabfassung. Bei Änderungen am Funktionsumfang, an Datenflüssen oder Speicherfristen werden diese Erklärung und die In-App-Ansicht gemeinsam aktualisiert. Vor einer öffentlichen Veröffentlichung wird eine frei erreichbare HTTPS-Datenschutzseite bereitgestellt.
+Fassung: 12.12.2026 – Vorabfassung. Bei Änderungen am Funktionsumfang, an Datenflüssen oder Speicherfristen werden diese Erklärung und die In-App-Ansicht gemeinsam aktualisiert. Vor einer öffentlichen Veröffentlichung wird eine frei erreichbare HTTPS-Datenschutzseite bereitgestellt.
 
 ---
 

@@ -99,7 +99,7 @@ fun FirewallSecurityRethinkBanner(
         )
         Column(modifier = Modifier.weight(1f)) {
           Text(
-            text = "Manipulationsprüfung, Firewall & Rethink-Schutz",
+            text = "Manipulationsprüfung & Firewall",
             style = MaterialTheme.typography.titleSmall,
             color = MaterialTheme.colorScheme.onSecondaryContainer,
             modifier = Modifier.semantics { heading() },
@@ -153,7 +153,7 @@ fun FirewallSecurityRethinkBanner(
         )
         Spacer(modifier = Modifier.width(8.dp))
         Text(
-          text = "Rethink Firewall-, DNS- & Netz-Empfehlungen öffnen",
+          text = "Firewall und DNS öffnen",
           maxLines = 1,
           overflow = TextOverflow.Ellipsis,
         )
@@ -690,7 +690,7 @@ private fun RethinkRulesHeaderCard(
           )
           Column {
             Text(
-              text = "Rethink-Firewall-Regeln",
+              text = "Firewall-Vorschläge",
               style = MaterialTheme.typography.titleSmall,
               color = MaterialTheme.colorScheme.onSecondaryContainer,
               modifier = Modifier.semantics { heading() },
@@ -707,7 +707,7 @@ private fun RethinkRulesHeaderCard(
           color = MaterialTheme.colorScheme.surface.copy(alpha = 0.72f),
         ) {
           Text(
-            text = "$activeRuleCount/$totalRuleCount aktiv",
+            text = "$activeRuleCount/$totalRuleCount gewählt",
             style = MonoTokenTextStyle,
             color = MaterialTheme.colorScheme.onSurface,
             modifier =
@@ -718,7 +718,7 @@ private fun RethinkRulesHeaderCard(
       }
       Text(
         text =
-          "Auf Basis der erkannten Berechtigungen und Netzwerkaktivität vorgeschlagen. Schalte Regeln passend zu deinem Bedarf ein oder aus:",
+          "Die Auswahl ist eine Merkliste. Sie sperrt keine Apps und ändert den DNS-Filter nicht.",
         style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.colorScheme.onSecondaryContainer,
       )
@@ -790,7 +790,7 @@ private fun RethinkRulesActionsCard(
             modifier = Modifier.size(16.dp),
           )
           Spacer(modifier = Modifier.width(8.dp))
-          Text("Aktive Regeln für Rethink kopieren")
+          Text("Firewall-Auswahl kopieren")
         }
         Text(
           text = stringResource(R.string.clipboard_sensitive_disclosure),
@@ -817,7 +817,7 @@ private fun RethinkRulesActionsCard(
           modifier = Modifier.size(16.dp),
         )
         Spacer(modifier = Modifier.width(6.dp))
-        Text("Alle Rethink DNS- & Netzregeln ansehen")
+        Text("Firewall öffnen")
       }
     }
   }
