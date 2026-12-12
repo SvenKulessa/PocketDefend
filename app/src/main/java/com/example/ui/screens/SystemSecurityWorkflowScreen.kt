@@ -44,6 +44,7 @@ fun SystemSecurityWorkflowScreen(
     onOpenWebViewSettings: () -> Unit,
     onOpenPlayStore: () -> Unit,
     onOpenGoogleReleases: () -> Unit,
+    onOpenDevGuard: (() -> Unit)? = null,
 ) {
     Surface(modifier = Modifier.fillMaxSize(), color = Color.Transparent) {
         Column(
@@ -63,6 +64,12 @@ fun SystemSecurityWorkflowScreen(
                 Button(onClick = onInspect, enabled = !busy, modifier = Modifier
                     .heightIn(min = 48.dp).testTag("system_security_start")) {
                     Text(if (busy) "Prüfung läuft" else "Versionsprüfung starten")
+                }
+                if (onOpenDevGuard != null) {
+                    Button(onClick = onOpenDevGuard, enabled = !busy,
+                        modifier = Modifier.heightIn(min = 48.dp).testTag("system_security_devguard")) {
+                        Text("Mobile DevGuard öffnen")
+                    }
                 }
                 Text("Die App vergleicht keine Google-Releases live. Eine installierte " +
                     "Versionsnummer ist kein Nachweis für den neuesten Sicherheitsstand.")
