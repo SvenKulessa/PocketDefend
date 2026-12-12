@@ -87,18 +87,10 @@ enum class RethinkProfile(
   val title: String,
   val subtitle: String,
 ) {
-  EVERYDAY(
-    title = "Alltag (Ausgewogen)",
-    subtitle = "Schützt vor Trackern ohne Banking-, Push- oder Login-Abbrüche.",
-  ),
-  STRICT_PRIVACY(
-    title = "Strenger Datenschutz",
-    subtitle = "Blockiert Hintergrund-Telemetrie und unerwartete Systemverbindungen.",
-  ),
-  LOCKDOWN(
-    title = "Notfall / Verdachtsfall",
-    subtitle = "Maximale Abschottung bei verdächtigen oder manipulierten Apps.",
-  ),
+  FAST("Schnell", "Malware-Liste. Kleinster Regelsatz für bekannte gefährliche Ziele."),
+  EVERYDAY("Standard", "Malware und Betrugsseiten. Empfohlener Einstieg."),
+  STRICT_PRIVACY("Privacy", "Zusätzlich Tracking. Einzelne Anmeldungen oder Messdienste können ausfallen."),
+  LOCKDOWN("Secure +", "Zusätzlich Risikodienste. Mehr Fehlalarme möglich, auch bei legitimen Diensten."),
 }
 
 enum class RethinkSettingCategory(val label: String) {
@@ -375,7 +367,7 @@ object AppProtectionAnalyzer {
     if (!hasInternetPermission) {
       return FirewallRecommendation(
         action = FirewallAction.NO_NETWORK_PERMISSION,
-        rethinkRuleHint = "Rethink: Keine Regel nötig (kein INTERNET-Recht).",
+        rethinkRuleHint = "Firewall: Keine Regel nötig (kein INTERNET-Recht).",
         reason = "Die App fordert kein Netzwerk-/Internetrecht an und kann keine Online-Verbindungen aufbauen.",
       )
     }
@@ -395,7 +387,7 @@ object AppProtectionAnalyzer {
     if (isDebuggable || (isSideloaded && (declaresAccessibilityService || verdict.risk >= Risk.MITTEL))) {
       return FirewallRecommendation(
         action = FirewallAction.BLOCK_ALL,
-        rethinkRuleHint = "Rethink → Apps → \"Immer blockieren\" (WLAN + Mobil)",
+        rethinkRuleHint = "Firewall-Vorschlag · \"Immer blockieren\" (WLAN + Mobil)",
         reason =
           "Auffällige statische Merkmale (z. B. Debug-Build, Sideload oder Eingriffshilfe). Netzverkehr vorsorglich komplett blockieren, bis Herkunft geklärt ist.",
       )
@@ -404,7 +396,7 @@ object AppProtectionAnalyzer {
     if (looksOfflineUtility) {
       return FirewallRecommendation(
         action = FirewallAction.BLOCK_ALL,
-        rethinkRuleHint = "Rethink → Apps → \"Immer blockieren\"",
+        rethinkRuleHint = "Firewall-Vorschlag · \"Immer blockieren\"",
         reason =
           "Offline-Werkzeug benötigt für seine Kernfunktion meist kein Internet. Blockieren verhindert ungewollte Telemetrie.",
       )
@@ -420,14 +412,14 @@ object AppProtectionAnalyzer {
       return if (coreConnectivityPackage) {
         FirewallRecommendation(
           action = FirewallAction.ALLOW_RESTRICTED,
-          rethinkRuleHint = "Rethink → Apps → \"Erlauben (nicht isolieren)\"",
+          rethinkRuleHint = "Firewall-Vorschlag · \"Erlauben (nicht isolieren)\"",
           reason =
             "System-Kernkomponente für Push, Store oder Netzprüfung. Blockieren kann Anrufe, WLAN-Logins oder Sicherheitsupdates stören.",
         )
       } else {
         FirewallRecommendation(
           action = FirewallAction.ALLOW_FOREGROUND_ONLY,
-          rethinkRuleHint = "Rethink → Apps → \"Hintergrunddaten blockieren\"",
+          rethinkRuleHint = "Firewall-Vorschlag · \"Hintergrunddaten blockieren\"",
           reason =
             "System- oder Hersteller-App mit Internetrecht: Hintergrund-Telemetrie stoppen, Vordergrundnutzung bei Bedarf erlauben.",
         )
@@ -444,7 +436,7 @@ object AppProtectionAnalyzer {
     if (hasSensitiveBgExposure || isSideloaded) {
       return FirewallRecommendation(
         action = FirewallAction.ALLOW_FOREGROUND_ONLY,
-        rethinkRuleHint = "Rethink → Apps → \"Hintergrund blockieren\" + \"Bildschirm aus blockieren\"",
+        rethinkRuleHint = "Firewall-Vorschlag · \"Hintergrund blockieren\" + \"Bildschirm aus blockieren\"",
         reason =
           "Sensible Rechte (Kamera, Standort oder Mikrofon) oder Sideload-Herkunft: Datenverkehr auf aktive Vordergrund-Nutzung begrenzen.",
       )
@@ -452,9 +444,9 @@ object AppProtectionAnalyzer {
 
     return FirewallRecommendation(
       action = FirewallAction.ALLOW_WIFI_ONLY,
-      rethinkRuleHint = "Rethink → Apps → \"Nur WLAN\" (oder bei Bedarf erlauben)",
+      rethinkRuleHint = "Firewall-Vorschlag · \"Nur WLAN\" (oder bei Bedarf erlauben)",
       reason =
-        "Keine auffälligen Manipulationssignale. Mobile Hintergrunddaten sparen und DNS-Tracker-Filter über Rethink aktiv lassen.",
+        "Keine auffälligen Manipulationssignale. Mobile Hintergrunddaten sparen und DNS-Tracker-Filter prüfen.",
     )
   }
 
@@ -479,9 +471,10 @@ object AppProtectionAnalyzer {
           id = "fw_screen_off",
           category = RethinkSettingCategory.FIREWALL,
           title = "Verbindungen bei ausgeschaltetem Bildschirm blockieren",
-          settingPath = "Rethink → Konfigurieren → Firewall → Universal",
+          settingPath = "Externe Firewall → Universal",
           recommendedValue =
             when (profile) {
+              RethinkProfile.FAST -> "Nur ausgewählte Apps"
               RethinkProfile.EVERYDAY -> "Aktiv (Messenger ggf. ausnehmen)"
               RethinkProfile.STRICT_PRIVACY, RethinkProfile.LOCKDOWN -> "Strikt aktiv für alle Nutzer-Apps"
             },
@@ -500,7 +493,7 @@ object AppProtectionAnalyzer {
           id = "fw_block_newly_installed",
           category = RethinkSettingCategory.FIREWALL,
           title = "Neu installierte Apps automatisch blockieren",
-          settingPath = "Rethink → Konfigurieren → Firewall → Regeln",
+          settingPath = "Externe Firewall → Regeln",
           recommendedValue = "EIN (Zuerst prüfen, dann freigeben)",
           plainExplanation =
             "Neue Apps oder unbekannte Nachinstallationen können beim ersten Start keine Daten senden, bevor du sie manuell freischaltest.",
@@ -512,7 +505,7 @@ object AppProtectionAnalyzer {
           id = "fw_block_flagged",
           category = RethinkSettingCategory.FIREWALL,
           title = "Verdächtige & Offline-Apps sperren",
-          settingPath = "Rethink → Apps → Filter: Erlaubt / System",
+          settingPath = "Firewall-Vorschlag · Filter: Erlaubt / System",
           recommendedValue =
             if (blockCount > 0 || tamperCount > 0) {
               "$blockCount App(s) blockieren ($tamperCount mit Prüfhinweis)"
@@ -528,17 +521,12 @@ object AppProtectionAnalyzer {
         RethinkSettingRecommendation(
           id = "dns_doh_rdns",
           category = RethinkSettingCategory.DNS,
-          title = "Verschlüsseltes DNS (DoH) mit Tracker-Blockliste",
-          settingPath = "Rethink → Konfigurieren → DNS → DNS über HTTPS",
-          recommendedValue =
-            when (profile) {
-              RethinkProfile.EVERYDAY -> "Rethink DNS / Quad9 / Mullvad (Basis-Trackerliste)"
-              RethinkProfile.STRICT_PRIVACY -> "RDNS Plus mit Hagezi Multi + Threat Intelligence"
-              RethinkProfile.LOCKDOWN -> "Maximal restriktive Blockliste + Neu-Domains sperren"
-            },
+          title = "DNS-Filter und Verschlüsselung",
+          settingPath = "Android → Netzwerk und Internet → Privates DNS",
+          recommendedValue = profile.subtitle,
           plainExplanation =
-            "Verschlüsselt alle Namensauflösungen gegen Mitlesen im WLAN/Mobilfunk und filtert bekannte Werbe-, Tracking- und Phishing-Domains schon vor dem Verbindungsaufbau.",
-          cautionNote = "Zu aggressive Listen können Shopping-Links oder Captchas blockieren – ggf. Basisliste wählen.",
+            "Eine lokale DNS-Sperre kann gelistete Namen abweisen. DNS-Verschlüsselung und die Verschlüsselung der eigentlichen Verbindung sind davon unabhängig.",
+          cautionNote = "Apps mit eigenem verschlüsseltem DNS können den Filter umgehen.",
           priorityLabel = "HOCH",
         )
       )
@@ -546,12 +534,10 @@ object AppProtectionAnalyzer {
         RethinkSettingRecommendation(
           id = "dns_no_bypass_fallback",
           category = RethinkSettingCategory.DNS,
-          title = "System-/Provider-DNS-Fallback verhindern",
-          settingPath = "Rethink → Konfigurieren → DNS → Erweitert",
-          recommendedValue =
-            "System-DNS-Umgehung AUS · Private-DNS in Android auf \"Automatisch\" (damit Rethink filtert)",
-          plainExplanation =
-            "Stellt sicher, dass Apps keine Klartext-DNS-Anfragen am Rethink-Tunnel vorbeischicken.",
+          title = "DNS-Einstellungen prüfen",
+          settingPath = "Browser → Datenschutz → Sicheres DNS",
+          recommendedValue = "Vorhandene Schutzfunktionen beibehalten.",
+          plainExplanation = "Bei direkter IP-Nutzung, privatem DNS oder bereits bekannten Adressen kann eine DNS-Prüfung ausbleiben.",
           priorityLabel = "MITTEL",
         )
       )
@@ -559,17 +545,10 @@ object AppProtectionAnalyzer {
         RethinkSettingRecommendation(
           id = "net_always_on_lockdown",
           category = RethinkSettingCategory.NETWORK,
-          title = "Android Always-on VPN & Kill-Switch prüfen",
-          settingPath = "Android-Einstellungen → Netzwerk & Internet → VPN → Rethink",
-          recommendedValue =
-            when (profile) {
-              RethinkProfile.EVERYDAY -> "Immer aktives VPN EIN (Blockieren optional bei WLAN-Wechsel)"
-              RethinkProfile.STRICT_PRIVACY, RethinkProfile.LOCKDOWN ->
-                "Immer aktives VPN EIN + Verbindungen ohne VPN blockieren EIN"
-            },
-          plainExplanation =
-            "Verhindert Datenlecks beim Einschalten, App-Neustart oder während Netzwechseln. Keine App kommt am lokalen VPN-Schutz vorbei.",
-          cautionNote = "Öffentliche Hotel-/Zug-WLAN-Anmeldeseiten benötigen kurzzeitig eine Ausnahme (Captive-Portal-Bypass).",
+          title = "Bestehendes VPN prüfen",
+          settingPath = "Android → Netzwerk und Internet → VPN",
+          recommendedValue = "Ein aktives Firmen- oder Schutz-VPN beibehalten.",
+          plainExplanation = "Android erlaubt pro Profil nur ein aktives VPN. Dieser DNS-Filter ersetzt weder einen verschlüsselten Fernzugang noch einen Kill-Switch.",
           priorityLabel = "HOCH",
         )
       )
@@ -577,15 +556,10 @@ object AppProtectionAnalyzer {
         RethinkSettingRecommendation(
           id = "net_bypass_unmetered_split",
           category = RethinkSettingCategory.NETWORK,
-          title = "Netzwerk-Bypass & UDP-/LAN-Schutz richtig trennen",
-          settingPath = "Rethink → Konfigurieren → Netzwerk",
-          recommendedValue =
-            when (profile) {
-              RethinkProfile.LOCKDOWN -> "LAN-Zugriff sperren · Kein App-Bypass"
-              else -> "Lokales Netzwerk (Drucker/Router) erlauben · Rest über Firewall leiten"
-            },
-          plainExplanation =
-            "Hält lokale Heimgeräte (Router, NAS, Drucker) erreichbar, während Internetverkehr weiter durch Firewall- und DNS-Regeln geprüft wird.",
+          title = "Lokales Netzwerk prüfen",
+          settingPath = "Externe Firewall → Netzwerk",
+          recommendedValue = if (profile == RethinkProfile.LOCKDOWN) "LAN-Freigaben prüfen" else "Nur benötigte Geräte freigeben",
+          plainExplanation = "Die DNS-Firewall regelt keine direkten Verbindungen zu Druckern, Routern oder anderen IP-Adressen.",
           priorityLabel = "NIEDRIG",
         )
       )

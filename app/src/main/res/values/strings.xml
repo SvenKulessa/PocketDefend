@@ -2,7 +2,7 @@
     <string name="app_name">DeviceCare KI</string>
     <string name="nav_inspection">Start</string>
     <string name="nav_apps">Apps</string>
-    <string name="nav_network">Netzwerk</string>
+    <string name="nav_network">Firewall</string>
     <string name="nav_cockpit">Cockpit</string>
     <string name="nav_design">Design</string>
     <string name="action_back">Zurück</string>
