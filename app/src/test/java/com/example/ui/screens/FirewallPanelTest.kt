@@ -34,7 +34,9 @@ class FirewallPanelTest {
       option.assertIsSelected()
     }
     rule.onNodeWithTag("firewall_start").performScrollTo().performClick()
+    rule.onNodeWithText("Zustimmen und fortfahren").assertExists()
     rule.onNodeWithText("Abbrechen").performClick()
+    rule.onNodeWithText("Zustimmen und fortfahren").assertDoesNotExist()
     assertNull(FirewallSession.active.value)
     rule.onNodeWithTag("firewall_log_OFF").assertIsSelected()
     rule.onNodeWithTag("firewall_level_EVERYDAY").performScrollTo().performClick()

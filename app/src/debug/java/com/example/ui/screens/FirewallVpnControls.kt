@@ -31,8 +31,6 @@ internal fun FirewallVpnControls(profile: RethinkProfile) {
   val context = LocalContext.current
   when {
     Build.VERSION.SDK_INT < 29 -> Text("Für das lokale DNS-VPN ist Android 10 oder neuer erforderlich.")
-    !registered(context) -> Text("VPN-Dienst in diesem Build nicht freigegeben. Keine automatische Sperre oder DNS-Warnung.",
-      modifier = Modifier.testTag("firewall_no_vpn"))
     else -> ConsentControls(context, profile)
   }
 }
@@ -110,7 +108,11 @@ private fun ConsentControls(context: Context, profile: RethinkProfile) {
     "Zustimmen und fortfahren", { consent = false }) {
       consent = false
       try {
-        if (!available(context)) {
+        // The disclosure is available without reading any system network or permission state.
+        // Never open the platform dialog with missing manifest or runtime prerequisites.
+        if (!registered(context)) {
+          message = "VPN-Dienst oder Berechtigungen nicht verfügbar. Filter aus."
+        } else if (!available(context)) {
           message = "Kein freies Netzwerk oder anderes VPN aktiv. Kein Wechsel."
         } else {
           val intent = VpnService.prepare(context)
