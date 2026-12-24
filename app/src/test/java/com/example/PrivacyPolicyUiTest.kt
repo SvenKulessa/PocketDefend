@@ -1,8 +1,16 @@
 package com.example
 
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.platform.LocalLocale
+import androidx.compose.ui.text.intl.Locale
+import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
+import com.example.ui.screens.PrivacyPolicyScreen
+import com.example.ui.theme.FormwerkTheme
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -36,5 +44,29 @@ class PrivacyPolicyUiTest {
     rule.onNodeWithTag("hero_inspection_card").assertExists()
     rule.onNodeWithTag("inspection_start_button").assertExists()
     rule.onNodeWithTag("privacy_policy_open").assertExists()
+  }
+}
+
+/** Locale changes must update the visible privacy notice without recreating the screen. */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [36])
+class PrivacyPolicyLocaleUiTest {
+  @get:Rule val rule = createComposeRule()
+
+  @Test
+  fun noticeRecomposesWhenLocaleChanges() {
+    val locale = mutableStateOf(Locale("en-US"))
+    rule.setContent {
+      FormwerkTheme {
+        CompositionLocalProvider(LocalLocale provides locale.value) {
+          PrivacyPolicyScreen(onBack = {})
+        }
+      }
+    }
+    rule.onNodeWithTag("privacy_policy_title").assertTextEquals("Privacy Policy")
+    rule.runOnIdle { locale.value = Locale("de-DE") }
+    rule.onNodeWithTag("privacy_policy_title").assertTextEquals("Datenschutz & Transparenz")
+    rule.runOnIdle { locale.value = Locale("en-US") }
+    rule.onNodeWithTag("privacy_policy_title").assertTextEquals("Privacy Policy")
   }
 }
