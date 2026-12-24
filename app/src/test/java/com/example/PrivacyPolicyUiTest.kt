@@ -2,8 +2,9 @@ package com.example
 
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.ui.platform.LocalLocale
-import androidx.compose.ui.text.intl.Locale
+import androidx.compose.ui.platform.LocalConfiguration
+import android.content.res.Configuration
+import java.util.Locale
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -55,18 +56,18 @@ class PrivacyPolicyLocaleUiTest {
 
   @Test
   fun noticeRecomposesWhenLocaleChanges() {
-    val locale = mutableStateOf(Locale("en-US"))
+    val locale = mutableStateOf(Configuration().apply { setLocale(Locale.forLanguageTag("en-US")) })
     rule.setContent {
       FormwerkTheme {
-        CompositionLocalProvider(LocalLocale provides locale.value) {
+        CompositionLocalProvider(LocalConfiguration provides locale.value) {
           PrivacyPolicyScreen(onBack = {})
         }
       }
     }
     rule.onNodeWithTag("privacy_policy_title").assertTextEquals("Privacy Policy")
-    rule.runOnIdle { locale.value = Locale("de-DE") }
+    rule.runOnIdle { locale.value = Configuration().apply { setLocale(Locale.forLanguageTag("de-DE")) } }
     rule.onNodeWithTag("privacy_policy_title").assertTextEquals("Datenschutz & Transparenz")
-    rule.runOnIdle { locale.value = Locale("en-US") }
+    rule.runOnIdle { locale.value = Configuration().apply { setLocale(Locale.forLanguageTag("en-US")) } }
     rule.onNodeWithTag("privacy_policy_title").assertTextEquals("Privacy Policy")
   }
 }
