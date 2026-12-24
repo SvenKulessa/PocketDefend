@@ -41,14 +41,17 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import com.example.R
 import com.example.core.scoring.AssessmentStatus
 import com.example.devicecare.AndroidHardwareInventory
 import com.example.devicecare.AndroidHardwareSensorTester
+import com.example.devicecare.DiagnosticClipboardFormatter
 import com.example.devicecare.HardwareCapabilityItem
 import com.example.devicecare.HardwareEvidenceStatus
 import com.example.devicecare.HardwareQuantitativeSummary
@@ -56,6 +59,8 @@ import com.example.devicecare.HardwareSample
 import com.example.devicecare.HardwareSamplePublicationPolicy
 import com.example.devicecare.HardwareSampleStatus
 import com.example.devicecare.HardwareSnapshot
+import com.example.ui.components.NativeCopyActionButton
+import com.example.ui.components.SelectableDiagnosticContent
 import java.util.Locale
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -143,15 +148,31 @@ fun HardwareInspectionSection(inspectionTimestamp: Long, isStale: Boolean) {
       }
       if (data != null) {
         HorizontalDivider()
-        data.metrics.forEach { metric ->
-          Column {
-            Text(metric.label, style = MaterialTheme.typography.labelMedium)
-            Text(metric.value, style = MaterialTheme.typography.bodyMedium)
+        SelectableDiagnosticContent {
+          Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            data.metrics.forEach { metric ->
+              Column {
+                Text(metric.label, style = MaterialTheme.typography.labelMedium)
+                Text(metric.value, style = MaterialTheme.typography.bodyMedium)
+              }
+            }
+            Text(
+              "CPU-Kerne sind aus App-Sicht verfügbar, nicht zwingend physische SoC-Kerne. " +
+                "RAM ist Kernel-RAM; Speicher bezieht sich nur auf die interne App-Datenpartition.",
+              style = MaterialTheme.typography.bodySmall,
+            )
           }
         }
-        Text("CPU-Kerne sind aus App-Sicht verfügbar, nicht zwingend physische SoC-Kerne. "
-          + "RAM ist Kernel-RAM; Speicher bezieht sich nur auf die interne App-Datenpartition.",
-          style = MaterialTheme.typography.bodySmall)
+        NativeCopyActionButton(
+          buttonText = stringResource(R.string.action_copy_hardware_report),
+          clipLabel = "Lokale Hardware-Diagnose",
+          provideCopyText = {
+            DiagnosticClipboardFormatter.formatHardwareSnapshot(data, cancelledSamplesCount)
+          },
+          testTagName = "hardware_copy_button",
+          isSensitive = true,
+          modifier = Modifier.fillMaxWidth(),
+        )
         HorizontalDivider()
 
         val quant = data.quantitativeSummary
@@ -331,38 +352,40 @@ private fun HardwareQuantitativeSummaryBlock(
         "NOT_ASSESSABLE · fehlende Signale: ${summary.scoringAssessment.missingSignals.joinToString(", ")}"
     }
 
-  Column(
-    modifier = Modifier.fillMaxWidth().testTag("hardware_quant_summary"),
-    verticalArrangement = Arrangement.spacedBy(6.dp),
-  ) {
-    Text(
-      text = "Quantitative Auswertung & Modell-Korrelation",
-      style = MaterialTheme.typography.titleSmall,
-      modifier = Modifier.semantics { heading() },
-    )
-    Text(
-      text = "Korrelation über DeviceScoringDispatcher (${summary.scoringAssessment.modelId} v${summary.scoringAssessment.modelVersion}): $scoringText",
-      style = MaterialTheme.typography.bodySmall,
-    )
-    FlowRow(
-      modifier = Modifier.fillMaxWidth(),
-      horizontalArrangement = Arrangement.spacedBy(8.dp),
+  SelectableDiagnosticContent {
+    Column(
+      modifier = Modifier.fillMaxWidth().testTag("hardware_quant_summary"),
       verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
-      QuantMetricChip("Dauer", "${summary.measurementDurationMs} ms · MESSWERT")
-      QuantMetricChip("Prozess-CPU", "${summary.processCpuTimeMs} ms · MESSWERT")
-      QuantMetricChip("App-Heap", "$heapMiB · MESSWERT")
-      QuantMetricChip(
-        "Fähigkeiten",
-        "${summary.availableCapabilitiesCount}/${summary.totalCapabilitiesCount} bestätigt · ABGELEITET",
+      Text(
+        text = "Quantitative Auswertung & Modell-Korrelation",
+        style = MaterialTheme.typography.titleSmall,
+        modifier = Modifier.semantics { heading() },
       )
-      QuantMetricChip(
-        "Kernsensoren",
-        "${summary.keySensorPresentCount}/${summary.keySensorTotalCount} ($sensorCovPct%) · ABGELEITET",
+      Text(
+        text = "Korrelation über DeviceScoringDispatcher (${summary.scoringAssessment.modelId} v${summary.scoringAssessment.modelVersion}): $scoringText",
+        style = MaterialTheme.typography.bodySmall,
       )
-      QuantMetricChip("Unbekannt/Offen", "$unknownPct% · ABGELEITET")
-      QuantMetricChip("Thermik", summary.thermalStatusText)
-      QuantMetricChip("Fehler / Abbrüche", "${summary.errorCount} / $cancelledSamplesCount")
+      FlowRow(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+      ) {
+        QuantMetricChip("Dauer", "${summary.measurementDurationMs} ms · MESSWERT")
+        QuantMetricChip("Prozess-CPU", "${summary.processCpuTimeMs} ms · MESSWERT")
+        QuantMetricChip("App-Heap", "$heapMiB · MESSWERT")
+        QuantMetricChip(
+          "Fähigkeiten",
+          "${summary.availableCapabilitiesCount}/${summary.totalCapabilitiesCount} bestätigt · ABGELEITET",
+        )
+        QuantMetricChip(
+          "Kernsensoren",
+          "${summary.keySensorPresentCount}/${summary.keySensorTotalCount} ($sensorCovPct%) · ABGELEITET",
+        )
+        QuantMetricChip("Unbekannt/Offen", "$unknownPct% · ABGELEITET")
+        QuantMetricChip("Thermik", summary.thermalStatusText)
+        QuantMetricChip("Fehler / Abbrüche", "${summary.errorCount} / $cancelledSamplesCount")
+      }
     }
   }
 }
@@ -410,21 +433,25 @@ private fun HardwareCapabilityRow(item: HardwareCapabilityItem) {
           color = MaterialTheme.colorScheme.onSurface,
         )
       }
-      Text(
-        text = "[${item.status.badgeText}] · ${item.provenance.labelDe} · ${item.category}",
-        style = MaterialTheme.typography.labelSmall,
-        color = tint,
-      )
-      Text(
-        text = item.valueText,
-        style = MaterialTheme.typography.bodyMedium,
-        color = MaterialTheme.colorScheme.onSurface,
-      )
-      Text(
-        text = item.detailNote,
-        style = MaterialTheme.typography.bodySmall,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-      )
+      SelectableDiagnosticContent {
+        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+          Text(
+            text = "[${item.status.badgeText}] · ${item.provenance.labelDe} · ${item.category}",
+            style = MaterialTheme.typography.labelSmall,
+            color = tint,
+          )
+          Text(
+            text = item.valueText,
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurface,
+          )
+          Text(
+            text = item.detailNote,
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+          )
+        }
+      }
     }
   }
 }

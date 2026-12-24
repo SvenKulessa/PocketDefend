@@ -107,11 +107,9 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
@@ -127,6 +125,8 @@ import com.example.ai.PermissionPrivacyAnalysisState
 import com.example.ai.PrivacyAnalysisReport
 import com.example.ai.PrivacyRecommendationPriority
 import com.example.ai.PrivacySuggestion
+import com.example.devicecare.ClipboardCopyRequest
+import com.example.devicecare.DeviceClipboardHelper
 import com.example.devicecare.SettingsLaunchResult
 import com.example.devicecare.appPermissionSettingsIntent
 import com.example.devicecare.openDeviceSettings
@@ -142,10 +142,11 @@ import com.example.features.permissions.InstalledAppsScanResult
 import com.example.features.permissions.PrivacyConcernLevel
 import com.example.features.permissions.SensitivityCategory
 import com.example.ui.DeviceCareUiState
-import com.example.ui.components.appSecurityPostureDetailItems
 import com.example.ui.components.AppTamperAndFirewallCardSection
 import com.example.ui.components.FirewallSecurityRethinkBanner
 import com.example.ui.components.MetricRingCard
+import com.example.ui.components.SelectableDiagnosticContent
+import com.example.ui.components.appSecurityPostureDetailItems
 import com.example.ui.theme.MonoTokenTextStyle
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -172,7 +173,6 @@ fun AppPermissionsScreen(
   onResetAppRethinkRules: ((String) -> Unit)? = null,
 ) {
   val context = LocalContext.current
-  val clipboardManager = LocalClipboardManager.current
   val lifecycleOwner = LocalLifecycleOwner.current
   val coroutineScope = rememberCoroutineScope()
   val compact = uiState.preferences.compactDensity
@@ -642,8 +642,19 @@ fun AppPermissionsScreen(
         onResetRethinkRules =
           onResetAppRethinkRules?.let { cb -> { cb(activeDetailApp.packageName) } },
         onCopyRethinkRules = { formattedText ->
-          clipboardManager.setText(AnnotatedString(formattedText))
-          onShowSnackbar("Rethink-Regeln für ${activeDetailApp.appName} kopiert.")
+          val outcome =
+            DeviceClipboardHelper.copy(
+              context = context,
+              request =
+                ClipboardCopyRequest(
+                  label = "Rethink-Regeln ${activeDetailApp.appName}",
+                  text = formattedText,
+                  isSensitive = true,
+                ),
+            )
+          if (outcome.copied) {
+            outcome.accessibleConfirmationMessage?.let(onShowSnackbar)
+          }
         },
         onOpenSettings = {
           selectedApp = null
@@ -2086,23 +2097,25 @@ private fun AppPermissionDetailSheet(
           }
         }
 
-        Column(modifier = Modifier.weight(1f)) {
-          Text(
-            text = app.appName,
-            style = MaterialTheme.typography.headlineSmall,
-            color = MaterialTheme.colorScheme.onSurface,
-          )
-          Text(
-            text = app.packageName,
-            style = MonoTokenTextStyle,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-          )
-          Text(
-            text =
-              "${app.grantedDangerousPermissions.size} gefährliche gewährt · ${app.totalRequestedPermissions} gesamt angefordert",
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.primary,
-          )
+        SelectableDiagnosticContent(modifier = Modifier.weight(1f)) {
+          Column {
+            Text(
+              text = app.appName,
+              style = MaterialTheme.typography.headlineSmall,
+              color = MaterialTheme.colorScheme.onSurface,
+            )
+            Text(
+              text = app.packageName,
+              style = MonoTokenTextStyle,
+              color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Text(
+              text =
+                "${app.grantedDangerousPermissions.size} gefährliche gewährt · ${app.totalRequestedPermissions} gesamt angefordert",
+              style = MaterialTheme.typography.bodySmall,
+              color = MaterialTheme.colorScheme.primary,
+            )
+          }
         }
       }
     }

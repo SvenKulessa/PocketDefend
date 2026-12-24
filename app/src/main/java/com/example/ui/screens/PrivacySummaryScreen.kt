@@ -100,6 +100,7 @@ import com.example.ai.PermissionPrivacyAnalysisState
 import com.example.ai.PostureNextStep
 import com.example.ai.PostureNextStepsState
 import com.example.devicecare.AdvicePriority
+import com.example.devicecare.DiagnosticClipboardFormatter
 import com.example.devicecare.PatchAgeSignal
 import com.example.devicecare.PrivacyAdviceAction
 import com.example.devicecare.PrivacyAdviceItem
@@ -115,6 +116,8 @@ import com.example.features.permissions.InstalledAppsExporter
 import com.example.features.permissions.InstalledAppsScanResult
 import com.example.ui.DeviceCareUiState
 import com.example.ui.components.MetricRingCard
+import com.example.ui.components.NativeCopyActionButton
+import com.example.ui.components.SelectableDiagnosticContent
 import com.example.ui.theme.MonoTokenTextStyle
 import java.text.DateFormat
 import java.util.Date
@@ -349,6 +352,7 @@ fun PrivacySummaryScreen(
               report = report,
               isRunning = isRunning,
               onRunCombinedCheck = onRunCombinedCheck,
+              onShowSnackbar = onShowSnackbar,
             )
           }
         }
@@ -546,6 +550,7 @@ private fun PrivacyPostureHeroCard(
   report: PrivacySummaryReport,
   isRunning: Boolean,
   onRunCombinedCheck: () -> Unit,
+  onShowSnackbar: (String) -> Unit,
 ) {
   val (badgeBg, badgeFg) =
     when (report.postureTier) {
@@ -701,6 +706,19 @@ private fun PrivacyPostureHeroCard(
             Spacer(modifier = Modifier.width(8.dp))
             Text(stringResource(R.string.privacy_summary_run_all))
           }
+        }
+
+        if (report.checksCompletedCount > 0) {
+          NativeCopyActionButton(
+            buttonText = stringResource(R.string.action_copy_privacy_summary),
+            clipLabel = "Datenschutz-Cockpit",
+            provideCopyText = { DiagnosticClipboardFormatter.formatPrivacySummary(report) },
+            testTagName = "privacy_summary_copy_button",
+            isSensitive = true,
+            outlined = true,
+            onAccessibleConfirmation = onShowSnackbar,
+            modifier = Modifier.fillMaxWidth(),
+          )
         }
       }
     }
@@ -1206,27 +1224,31 @@ private fun SecurityCheckAggregationCard(
           )
         }
 
-        SecurityKeyValueRow("Betriebssystem", report.androidReleaseLabel ?: "Nicht auslesbar")
-        SecurityKeyValueRow(
-          "Sicherheitspatch",
-          "${report.securityPatch ?: "nicht verfügbar"} · ${report.securitySnapshotStatusLabel}",
-        )
-        SecurityKeyValueRow(
-          "Google Play-Dienste",
-          report.playServicesVersion ?: "Nicht auslesbar",
-        )
-        SecurityKeyValueRow(
-          "Google Play Store",
-          report.playStoreVersion ?: "Nicht auslesbar",
-        )
-        SecurityKeyValueRow(
-          "WebView-Provider",
-          report.webViewVersion ?: "Nicht auslesbar",
-        )
-        SecurityKeyValueRow(
-          "Play Protect / OEM-OTA",
-          "Lokal nicht bestätigt (nur manuell prüfbar)",
-        )
+        SelectableDiagnosticContent {
+          Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            SecurityKeyValueRow("Betriebssystem", report.androidReleaseLabel ?: "Nicht auslesbar")
+            SecurityKeyValueRow(
+              "Sicherheitspatch",
+              "${report.securityPatch ?: "nicht verfügbar"} · ${report.securitySnapshotStatusLabel}",
+            )
+            SecurityKeyValueRow(
+              "Google Play-Dienste",
+              report.playServicesVersion ?: "Nicht auslesbar",
+            )
+            SecurityKeyValueRow(
+              "Google Play Store",
+              report.playStoreVersion ?: "Nicht auslesbar",
+            )
+            SecurityKeyValueRow(
+              "WebView-Provider",
+              report.webViewVersion ?: "Nicht auslesbar",
+            )
+            SecurityKeyValueRow(
+              "Play Protect / OEM-OTA",
+              "Lokal nicht bestätigt (nur manuell prüfbar)",
+            )
+          }
+        }
       }
 
       FilledTonalButton(

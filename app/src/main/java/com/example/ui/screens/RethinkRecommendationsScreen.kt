@@ -69,6 +69,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.R
+import com.example.devicecare.DiagnosticClipboardFormatter
 import com.example.devicecare.SettingsLaunchResult
 import com.example.devicecare.openDeviceSettings
 import com.example.security.firewall.AppProtectionAnalyzer
@@ -77,6 +78,9 @@ import com.example.security.firewall.RethinkProfile
 import com.example.security.firewall.RethinkSettingCategory
 import com.example.security.firewall.RethinkSettingRecommendation
 import com.example.ui.DeviceCareUiState
+import com.example.ui.components.NativeCopyActionButton
+import com.example.ui.components.NativeCopyIconButton
+import com.example.ui.components.SelectableDiagnosticContent
 import com.example.ui.theme.MonoTokenTextStyle
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
@@ -220,6 +224,15 @@ fun RethinkRecommendationsScreen(
             }
           val flaggedCount = apps.count { it.securityPosture?.hasManipulationWarnings == true }
 
+          val scanSummaryLine =
+            if (scanResult != null) {
+              "${scanResult.visiblePackageCount} sichtbare Apps geprüft: " +
+                "$blockCount× Komplett blockieren · $fgCount× Nur Vordergrund · " +
+                "$flaggedCount× Manipulations-/Quellenhinweis."
+            } else {
+              null
+            }
+
           Card(
             modifier = Modifier.fillMaxWidth().testTag("rethink_scan_bridge_card"),
             shape = MaterialTheme.shapes.large,
@@ -238,7 +251,7 @@ fun RethinkRecommendationsScreen(
                 color = MaterialTheme.colorScheme.onSurface,
                 modifier = Modifier.semantics { heading() },
               )
-              if (scanResult == null) {
+              if (scanSummaryLine == null) {
                 Text(
                   text =
                     "Noch kein App-Scan ausgeführt. Starte im Bereich „Apps“ den Scan für konkrete " +
@@ -247,14 +260,13 @@ fun RethinkRecommendationsScreen(
                   color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
               } else {
-                Text(
-                  text =
-                    "${scanResult.visiblePackageCount} sichtbare Apps geprüft: " +
-                      "$blockCount× Komplett blockieren · $fgCount× Nur Vordergrund · " +
-                      "$flaggedCount× Manipulations-/Quellenhinweis.",
-                  style = MaterialTheme.typography.bodyMedium,
-                  color = MaterialTheme.colorScheme.primary,
-                )
+                SelectableDiagnosticContent {
+                  Text(
+                    text = scanSummaryLine,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.primary,
+                  )
+                }
               }
               Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -337,6 +349,21 @@ fun RethinkRecommendationsScreen(
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
           )
+          NativeCopyActionButton(
+            buttonText = stringResource(R.string.action_copy_rethink_profile),
+            clipLabel = "Rethink-Schutzprofil ${selectedProfile.title}",
+            provideCopyText = {
+              DiagnosticClipboardFormatter.formatRethinkProfileRecommendations(
+                profile = selectedProfile,
+                recommendations = visibleRecommendations,
+                scanSummaryLine = null,
+              )
+            },
+            testTagName = "rethink_copy_profile_button",
+            isSensitive = false,
+            onAccessibleConfirmation = onShowSnackbar,
+            modifier = Modifier.fillMaxWidth(),
+          )
         }
       }
 
@@ -379,7 +406,7 @@ fun RethinkRecommendationsScreen(
 
       items(visibleRecommendations, key = { it.id }) { rec ->
         Box(modifier = Modifier.fillMaxWidth().widthIn(max = 880.dp)) {
-          RethinkSettingRecommendationCard(rec = rec)
+          RethinkSettingRecommendationCard(rec = rec, onShowSnackbar = onShowSnackbar)
         }
       }
 
@@ -440,7 +467,10 @@ fun RethinkRecommendationsScreen(
 }
 
 @Composable
-private fun RethinkSettingRecommendationCard(rec: RethinkSettingRecommendation) {
+private fun RethinkSettingRecommendationCard(
+  rec: RethinkSettingRecommendation,
+  onShowSnackbar: (String) -> Unit,
+) {
   val icon =
     when (rec.category) {
       RethinkSettingCategory.FIREWALL -> Icons.Filled.Shield
@@ -502,12 +532,25 @@ private fun RethinkSettingRecommendationCard(rec: RethinkSettingRecommendation) 
             color = MaterialTheme.colorScheme.primary,
           )
         }
-        Surface(shape = MaterialTheme.shapes.small, color = badgeBg) {
-          Text(
-            text = "PRIORITÄT · ${rec.priorityLabel}",
-            style = MonoTokenTextStyle,
-            color = badgeFg,
-            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
+        Row(
+          verticalAlignment = Alignment.CenterVertically,
+          horizontalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+          Surface(shape = MaterialTheme.shapes.small, color = badgeBg) {
+            Text(
+              text = "PRIORITÄT · ${rec.priorityLabel}",
+              style = MonoTokenTextStyle,
+              color = badgeFg,
+              modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
+            )
+          }
+          NativeCopyIconButton(
+            contentDescriptionText = "${rec.title} kopieren",
+            clipLabel = rec.title,
+            provideCopyText = { DiagnosticClipboardFormatter.formatRethinkRecommendation(rec) },
+            testTagName = "rethink_copy_rec_${rec.id}",
+            isSensitive = false,
+            onAccessibleConfirmation = onShowSnackbar,
           )
         }
       }
@@ -519,32 +562,36 @@ private fun RethinkSettingRecommendationCard(rec: RethinkSettingRecommendation) 
         modifier = Modifier.semantics { heading() },
       )
 
-      Surface(
-        shape = MaterialTheme.shapes.medium,
-        color = MaterialTheme.colorScheme.surfaceContainerHigh,
-      ) {
-        Column(
-          modifier = Modifier.fillMaxWidth().padding(10.dp),
-          verticalArrangement = Arrangement.spacedBy(4.dp),
-        ) {
+      SelectableDiagnosticContent {
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+          Surface(
+            shape = MaterialTheme.shapes.medium,
+            color = MaterialTheme.colorScheme.surfaceContainerHigh,
+          ) {
+            Column(
+              modifier = Modifier.fillMaxWidth().padding(10.dp),
+              verticalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+              Text(
+                text = "Pfad: ${rec.settingPath}",
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+              )
+              Text(
+                text = "Empfehlung: ${rec.recommendedValue}",
+                style = MonoTokenTextStyle,
+                color = MaterialTheme.colorScheme.onSurface,
+              )
+            }
+          }
+
           Text(
-            text = "Pfad: ${rec.settingPath}",
-            style = MaterialTheme.typography.labelMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-          )
-          Text(
-            text = "Empfehlung: ${rec.recommendedValue}",
-            style = MonoTokenTextStyle,
+            text = rec.plainExplanation,
+            style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurface,
           )
         }
       }
-
-      Text(
-        text = rec.plainExplanation,
-        style = MaterialTheme.typography.bodyMedium,
-        color = MaterialTheme.colorScheme.onSurface,
-      )
 
       if (!rec.cautionNote.isNullOrBlank()) {
         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f))

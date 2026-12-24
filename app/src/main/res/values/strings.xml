@@ -49,4 +49,11 @@
     <string name="low_battery_alert_channel_name">Akku-Warnungen</string>
     <string name="low_battery_alert_channel_desc" formatted="false">Lokale Hinweise, wenn der Akkustand im Akkubetrieb unter 20 % fällt.</string>
     <string name="privacy_concerns_title">Datenschutz-Hinweise</string>
+    <string name="action_copy_hardware_report">Hardware-Bericht kopieren</string>
+    <string name="action_copy_inspection_summary">Diagnose-Bericht kopieren</string>
+    <string name="action_copy_own_app_identity">App-Signatur kopieren</string>
+    <string name="action_copy_security_evidence">Prüfergebnisse kopieren</string>
+    <string name="action_copy_privacy_summary">Datenschutz-Bericht kopieren</string>
+    <string name="action_copy_rethink_profile">Schutzprofil kopieren</string>
+    <string name="clipboard_sensitive_disclosure">Mit EXTRA_IS_SENSITIVE markiert (blendet ab Android 13 die Vorschau aus; kein Zugriffsschutz).</string>
 </resources>
