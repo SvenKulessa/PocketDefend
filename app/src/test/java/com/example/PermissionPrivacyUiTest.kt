@@ -1,5 +1,6 @@
 package com.example
 
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -160,8 +161,12 @@ class PermissionPrivacyUiTest {
       .performScrollToNode(hasTestTag("privacy_analysis_error"))
     composeTestRule.onNodeWithTag("privacy_analysis_error").assertExists()
     composeTestRule.onNodeWithText("HTTP 403 App Check token missing").assertExists()
-    composeTestRule.onNodeWithTag("analyze_privacy_button").performClick()
-    assertEquals(1, retryClicks)
+    composeTestRule
+      .onNodeWithTag("analyze_privacy_button")
+      .performScrollTo()
+      .assertIsDisplayed()
+      .performClick()
+    composeTestRule.runOnIdle { assertEquals(1, retryClicks) }
   }
 
   @Test
