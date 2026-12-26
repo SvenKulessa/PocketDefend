@@ -369,6 +369,25 @@ fun DeviceCareApp(
                       pulsePlanet(UniverseDiagnosticCategory.entries[nextIdx])
                     },
                     onTriggerUniverseAction = ::launchUniverseCategoryAction,
+                    onRunAppScan = {
+                      performHaptic()
+                      pulsePlanet(UniverseDiagnosticCategory.APPS_SECURITY)
+                      viewModel.startInstalledAppsScan()
+                    },
+                    onRefreshBatteryTrend = {
+                      performHaptic()
+                      pulsePlanet(UniverseDiagnosticCategory.BATTERY)
+                      viewModel.refreshBatteryMonitor()
+                    },
+                    onScanStorageCaches = {
+                      performHaptic()
+                      pulsePlanet(UniverseDiagnosticCategory.SYSTEM_HEALTH)
+                      viewModel.scanOwnAppStorageCaches()
+                    },
+                    onClearStorageCacheItem = { item ->
+                      performHaptic()
+                      viewModel.clearOwnAppCacheItem(item)
+                    },
                   )
                 }
 

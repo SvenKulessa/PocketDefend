@@ -75,17 +75,24 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.R
 import com.example.core.evidence.ObservationStatus
+import com.example.devicecare.DiagnosticClipboardFormatter
 import com.example.devicecare.InspectionResult
 import com.example.devicecare.ObservationDisplayRow
 import com.example.devicecare.OwnAppInstallIdentity
 import com.example.devicecare.SettingsLaunchResult
+import com.example.devicecare.StorageCacheItem
 import com.example.devicecare.openDeviceSettings
 import com.example.devicecare.ownAppSettings
 import com.example.devicecare.readOwnAppInstallIdentity
+import com.example.features.battery.BatteryTrendRecorder
 import com.example.ui.DeviceCareUiState
+import com.example.ui.components.BatteryHealthTrendChartCard
 import com.example.ui.components.InteractiveDiagnosticMatrixCard
 import com.example.ui.components.InteractiveUniverseOrbitCard
 import com.example.ui.components.MetricRingCard
+import com.example.ui.components.NativeCopyActionButton
+import com.example.ui.components.SelectableDiagnosticContent
+import com.example.ui.components.StorageCacheAnalysisCard
 import com.example.ui.components.SystemHealthDashboardHub
 import com.example.ui.components.UniverseDiagnosticCategory
 import com.example.ui.theme.MonoTokenTextStyle
@@ -113,6 +120,10 @@ fun InspectionScreen(
   onSelectUniverseCategory: (UniverseDiagnosticCategory) -> Unit = {},
   onPlanetTap: () -> Unit = {},
   onTriggerUniverseAction: (UniverseDiagnosticCategory) -> Unit = {},
+  onRunAppScan: (() -> Unit)? = null,
+  onRefreshBatteryTrend: (() -> Unit)? = null,
+  onScanStorageCaches: () -> Unit = {},
+  onClearStorageCacheItem: (StorageCacheItem) -> Unit = {},
 ) {
   val context = LocalContext.current
   val compact = uiState.preferences.compactDensity
@@ -191,6 +202,41 @@ fun InspectionScreen(
             onOpenAiAdvisor = onOpenAiAdvisor,
             onOpenCloudSync = onOpenCloudSync,
             onOpenRethinkGuide = onOpenRethinkGuide,
+            onRunAppScan = onRunAppScan,
+          )
+        }
+      }
+
+      item {
+        val last24hBatteryHistory =
+          remember(uiState.batteryTrendHistory) {
+            BatteryTrendRecorder.filterLast24Hours(uiState.batteryTrendHistory)
+          }
+        Box(modifier = Modifier.fillMaxWidth().widthIn(max = 860.dp)) {
+          BatteryHealthTrendChartCard(
+            history = last24hBatteryHistory,
+            title = "Akku-Verlauf (letzte 24 Stunden)",
+            subtitle = "Interaktive Trendgrafik aus lokalen Sensor-Messungen",
+            onRefreshBattery = onRefreshBatteryTrend,
+            isRefreshingBattery = uiState.batteryMonitorLoading,
+          )
+        }
+      }
+
+      item {
+        Box(modifier = Modifier.fillMaxWidth().widthIn(max = 860.dp)) {
+          StorageCacheAnalysisCard(
+            analysisResult = uiState.storageAnalysisResult,
+            isScanning = uiState.storageAnalysisScanning,
+            clearingItemId = uiState.clearingStorageItemId,
+            onStartStorageScan = onScanStorageCaches,
+            onClearCacheItem = onClearStorageCacheItem,
+            onOpenSystemStorageSettings = {
+              launchSettings(
+                Intent(Settings.ACTION_INTERNAL_STORAGE_SETTINGS),
+                "Öffne in den Einstellungen Speicher.",
+              )
+            },
           )
         }
       }
@@ -295,29 +341,41 @@ private fun OwnAppInstallIdentityCard() {
       snapshot.value?.let { identity ->
         Column(
           modifier = Modifier.fillMaxWidth().testTag("own_app_identity_readback"),
-          verticalArrangement = Arrangement.spacedBy(5.dp),
+          verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-          Text("Paket: ${identity.packageName}")
-          Text(
-            "Version: ${identity.versionName ?: "Nicht verfügbar"} (${identity.versionCode ?: "—"})"
-          )
-          Text(
-            "Lokaler Status: ${
-              if (identity.signerFingerprintsSha256.isNotEmpty()) "Signatur ausgelesen"
-              else "Signatur nicht verfügbar"
-            }"
-          )
-          if (identity.signerFingerprintsSha256.isNotEmpty()) {
-            identity.signerFingerprintsSha256.forEachIndexed { index, fingerprint ->
-              Text("Signer #${index + 1} · SHA-256")
+          SelectableDiagnosticContent {
+            Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
+              Text("Paket: ${identity.packageName}")
               Text(
-                text = fingerprint.chunked(16).joinToString("\n"),
-                style = MaterialTheme.typography.bodySmall,
+                "Version: ${identity.versionName ?: "Nicht verfügbar"} (${identity.versionCode ?: "—"})"
               )
+              Text(
+                "Lokaler Status: ${
+                  if (identity.signerFingerprintsSha256.isNotEmpty()) "Signatur ausgelesen"
+                  else "Signatur nicht verfügbar"
+                }"
+              )
+              if (identity.signerFingerprintsSha256.isNotEmpty()) {
+                identity.signerFingerprintsSha256.forEachIndexed { index, fingerprint ->
+                  Text("Signer #${index + 1} · SHA-256")
+                  Text(
+                    text = fingerprint.chunked(16).joinToString("\n"),
+                    style = MaterialTheme.typography.bodySmall,
+                  )
+                }
+              } else {
+                Text("Signatur-Fingerabdruck: Nicht verfügbar")
+              }
             }
-          } else {
-            Text("Signatur-Fingerabdruck: Nicht verfügbar")
           }
+          NativeCopyActionButton(
+            buttonText = stringResource(R.string.action_copy_own_app_identity),
+            clipLabel = "Installierte App-Identität & Signatur",
+            provideCopyText = { DiagnosticClipboardFormatter.formatOwnAppIdentity(identity) },
+            testTagName = "own_app_identity_copy_button",
+            isSensitive = true,
+            modifier = Modifier.fillMaxWidth(),
+          )
         }
       }
       Text(
@@ -429,7 +487,7 @@ private fun InspectionHeader(
         modifier = Modifier.semantics { heading() },
       )
       Text(
-        text = "Akku, Speicher & App-Berechtigungen · Datenschutz zuerst",
+        text = "Akku, Speicher, RAM & Firewall-Alarme · Datenschutz zuerst",
         style = MaterialTheme.typography.bodyMedium,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
       )
@@ -883,13 +941,15 @@ internal fun InspectionLabelValueRow(
       color = MaterialTheme.colorScheme.onSurfaceVariant,
       modifier = Modifier.fillMaxWidth().testTag("${testId}_label"),
     )
-    Text(
-      text = value,
-      style = MonoTokenTextStyle,
-      color = MaterialTheme.colorScheme.onSurface,
-      modifier = Modifier.fillMaxWidth().testTag("${testId}_value"),
-      softWrap = true,
-    )
+    SelectableDiagnosticContent(modifier = Modifier.fillMaxWidth()) {
+      Text(
+        text = value,
+        style = MonoTokenTextStyle,
+        color = MaterialTheme.colorScheme.onSurface,
+        modifier = Modifier.fillMaxWidth().testTag("${testId}_value"),
+        softWrap = true,
+      )
+    }
   }
 }
 
@@ -934,6 +994,16 @@ private fun DeviceProfileSummaryCard(
           "Messaufwand: ${result.elapsedMs} ms Laufzeit; ${result.cpuMs} ms Prozess-CPU (nur informativ, keine Akkuenergie-Messung).",
         style = MaterialTheme.typography.labelSmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
+      )
+      NativeCopyActionButton(
+        buttonText = stringResource(R.string.action_copy_inspection_summary),
+        clipLabel = "Lokaler Gerätestatus",
+        provideCopyText = {
+          DiagnosticClipboardFormatter.formatInspectionResult(result = result, isStale = false)
+        },
+        testTagName = "inspection_copy_summary_button",
+        isSensitive = true,
+        modifier = Modifier.fillMaxWidth(),
       )
     }
   }
@@ -988,19 +1058,21 @@ internal fun ObservationGroupCard(
                 MaterialTheme.colorScheme.secondaryContainer
               else MaterialTheme.colorScheme.tertiaryContainer,
           ) {
-            Text(
-              text = row.valueText,
-              style = MonoTokenTextStyle,
-              color =
-                if (row.status == ObservationStatus.OBSERVED)
-                  MaterialTheme.colorScheme.onSecondaryContainer
-                else MaterialTheme.colorScheme.onTertiaryContainer,
-              modifier =
-                Modifier.fillMaxWidth()
-                  .padding(horizontal = 8.dp, vertical = 6.dp)
-                  .testTag("inspection_observation_${row.id}_value"),
-              softWrap = true,
-            )
+            SelectableDiagnosticContent(modifier = Modifier.fillMaxWidth()) {
+              Text(
+                text = row.valueText,
+                style = MonoTokenTextStyle,
+                color =
+                  if (row.status == ObservationStatus.OBSERVED)
+                    MaterialTheme.colorScheme.onSecondaryContainer
+                  else MaterialTheme.colorScheme.onTertiaryContainer,
+                modifier =
+                  Modifier.fillMaxWidth()
+                    .padding(horizontal = 8.dp, vertical = 6.dp)
+                    .testTag("inspection_observation_${row.id}_value"),
+                softWrap = true,
+              )
+            }
           }
         }
       }

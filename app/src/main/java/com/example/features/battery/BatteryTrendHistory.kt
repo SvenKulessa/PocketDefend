@@ -48,6 +48,7 @@ data class BatteryTrendPoint(
 
 object BatteryTrendRecorder {
   const val MAX_POINTS = 60
+  const val TWENTY_FOUR_HOURS_MILLIS = 24L * 60L * 60L * 1000L
 
   fun append(
     existing: List<BatteryTrendPoint>,
@@ -68,6 +69,15 @@ object BatteryTrendRecorder {
       return existing
     }
     return (existing + point).takeLast(maxPoints.coerceAtLeast(1))
+  }
+
+  fun filterLast24Hours(
+    points: List<BatteryTrendPoint>,
+    nowMillis: Long = System.currentTimeMillis(),
+  ): List<BatteryTrendPoint> {
+    if (points.isEmpty()) return emptyList()
+    val cutoff = (nowMillis - TWENTY_FOUR_HOURS_MILLIS).coerceAtLeast(0L)
+    return points.filter { it.observedAtMillis in cutoff..nowMillis }
   }
 }
 

@@ -12,6 +12,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.OpenInNew
 import androidx.compose.material.icons.filled.ContentCopy
@@ -46,12 +48,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.example.R
 import com.example.features.permissions.InstalledAppPermissionInfo
 import com.example.features.permissions.InstalledAppsScanResult
 import com.example.security.firewall.AppSecurityPosture
@@ -319,6 +323,76 @@ fun AppTamperAndFirewallCardSection(
 }
 
 @OptIn(ExperimentalLayoutApi::class)
+fun LazyListScope.appSecurityPostureDetailItems(
+  app: InstalledAppPermissionInfo,
+  posture: AppSecurityPosture,
+  onOpenRethinkGuide: () -> Unit,
+  ruleOverrides: Map<String, Boolean> = emptyMap(),
+  onToggleRethinkRule: ((String, Boolean) -> Unit)? = null,
+  onResetRethinkRules: (() -> Unit)? = null,
+  onCopyRethinkRules: ((String) -> Unit)? = null,
+) {
+  val rules =
+    if (posture.rethinkFirewallRules.isNotEmpty()) {
+      posture.rethinkFirewallRules
+    } else {
+      RethinkFirewallRuleEngine.suggestRules(
+        app = app,
+        networkActivity = posture.networkActivityProfile,
+        requestedPermissions = emptySet(),
+        grantedPermissions = app.grantedDangerousPermissions.mapTo(mutableSetOf()) { it.fullName },
+        isSideloaded = posture.isSideloadedOrUnknown,
+        isDebuggable = posture.isDebuggable,
+        declaresAccessibilityService = posture.declaresAccessibilityService,
+        malwareRisk = posture.malwareVerdict.risk,
+      )
+    }
+  val effectiveStates = RethinkFirewallRuleEngine.resolveEffectiveStates(rules, ruleOverrides)
+  val activeRuleCount = effectiveStates.values.count { it }
+
+  item(key = "origin_tamper_${app.packageName}") {
+    AppOriginAndTamperCard(posture = posture)
+  }
+
+  item(key = "network_activity_${app.packageName}") {
+    AppNetworkActivityCard(app = app, posture = posture)
+  }
+
+  item(key = "rethink_header_${app.packageName}") {
+    RethinkRulesHeaderCard(
+      app = app,
+      posture = posture,
+      activeRuleCount = activeRuleCount,
+      totalRuleCount = rules.size,
+    )
+  }
+
+  items(items = rules, key = { "rethink_rule_${app.packageName}_${it.id}" }) { rule ->
+    val enabled = effectiveStates[rule.id] ?: rule.recommendedEnabled
+    RethinkFirewallRuleToggleItem(
+      rule = rule,
+      enabled = enabled,
+      onCheckedChange = { checked -> onToggleRethinkRule?.invoke(rule.id, checked) },
+    )
+  }
+
+  item(key = "rethink_actions_${app.packageName}") {
+    RethinkRulesActionsCard(
+      app = app,
+      rules = rules,
+      activeOverrides = ruleOverrides,
+      onResetRules = onResetRethinkRules,
+      onCopyRethinkRules = onCopyRethinkRules,
+      onOpenRethinkGuide = onOpenRethinkGuide,
+    )
+  }
+
+  item(key = "rethink_notice_${app.packageName}") {
+    LocalPostureDisclaimerRow(appName = app.appName)
+  }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun AppSecurityPostureDetailSection(
   app: InstalledAppPermissionInfo,
@@ -373,330 +447,400 @@ fun AppSecurityPostureDetailSection(
   }
 
   Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-    Card(
-      shape = MaterialTheme.shapes.medium,
-      colors =
-        CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
+    AppOriginAndTamperCard(posture = posture)
+    AppNetworkActivityCard(app = app, posture = posture)
+    RethinkRulesHeaderCard(
+      app = app,
+      posture = posture,
+      activeRuleCount = activeRuleCount,
+      totalRuleCount = rules.size,
+    )
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+      rules.forEach { rule ->
+        val enabled = effectiveStates[rule.id] ?: rule.recommendedEnabled
+        RethinkFirewallRuleToggleItem(
+          rule = rule,
+          enabled = enabled,
+          onCheckedChange = { checked -> toggleRule(rule.id, checked) },
+        )
+      }
+    }
+    RethinkRulesActionsCard(
+      app = app,
+      rules = rules,
+      activeOverrides = activeOverrides,
+      onResetRules = ::resetRules,
+      onCopyRethinkRules = onCopyRethinkRules,
+      onOpenRethinkGuide = onOpenRethinkGuide,
+    )
+    LocalPostureDisclaimerRow(appName = app.appName)
+  }
+}
+
+@Composable
+private fun AppOriginAndTamperCard(posture: AppSecurityPosture) {
+  Card(
+    shape = MaterialTheme.shapes.medium,
+    colors =
+      CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
+  ) {
+    Column(
+      modifier = Modifier.fillMaxWidth().padding(14.dp),
+      verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
-      Column(
-        modifier = Modifier.fillMaxWidth().padding(14.dp),
-        verticalArrangement = Arrangement.spacedBy(6.dp),
+      Row(
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+      ) {
+        Icon(
+          imageVector = Icons.Outlined.BugReport,
+          contentDescription = null,
+          tint = MaterialTheme.colorScheme.primary,
+          modifier = Modifier.size(18.dp),
+        )
+        Text(
+          text = "Herkunft, Manipulation & Diagnose (statisch)",
+          style = MaterialTheme.typography.titleSmall,
+          color = MaterialTheme.colorScheme.onSurface,
+          modifier = Modifier.semantics { heading() },
+        )
+      }
+      SelectableDiagnosticContent {
+        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+          Text(
+            text =
+              "Installationsquelle: ${posture.installerSourceLabel} · Signer: ${posture.signerCount} (${posture.signerSha256Prefix ?: "—"})",
+            style = MonoTokenTextStyle,
+            color = MaterialTheme.colorScheme.primary,
+          )
+          Text(
+            text = posture.malwareVerdict.userExplanation,
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurface,
+          )
+          Text(
+            text = "Fehlalarm-Einordnung: ${posture.malwareVerdict.falsePositiveRisk}",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+          )
+
+          if (posture.tamperSignals.isNotEmpty()) {
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
+            posture.tamperSignals.forEach { signal ->
+              Text(
+                text = "• ${signal.label}: ${signal.detail}",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+              )
+            }
+          }
+        }
+      }
+    }
+  }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun AppNetworkActivityCard(
+  app: InstalledAppPermissionInfo,
+  posture: AppSecurityPosture,
+) {
+  val networkProfile = posture.networkActivityProfile
+  Card(
+    modifier = Modifier.fillMaxWidth().testTag("app_network_activity_card_${app.packageName}"),
+    shape = MaterialTheme.shapes.medium,
+    colors =
+      CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
+    border =
+      BorderStroke(
+        1.dp,
+        if (networkProfile.usesCleartextTraffic) MaterialTheme.colorScheme.tertiary.copy(alpha = 0.55f)
+        else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f),
+      ),
+  ) {
+    Column(
+      modifier = Modifier.fillMaxWidth().padding(14.dp),
+      verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+      Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
       ) {
         Row(
+          modifier = Modifier.weight(1f),
           horizontalArrangement = Arrangement.spacedBy(8.dp),
           verticalAlignment = Alignment.CenterVertically,
         ) {
           Icon(
-            imageVector = Icons.Outlined.BugReport,
+            imageVector = Icons.Outlined.NetworkCheck,
             contentDescription = null,
             tint = MaterialTheme.colorScheme.primary,
             modifier = Modifier.size(18.dp),
           )
           Text(
-            text = "Herkunft, Manipulation & Diagnose (statisch)",
+            text = "Netzwerkaktivität & Übertragung",
             style = MaterialTheme.typography.titleSmall,
             color = MaterialTheme.colorScheme.onSurface,
             modifier = Modifier.semantics { heading() },
           )
         }
-        Text(
-          text =
-            "Installationsquelle: ${posture.installerSourceLabel} · Signer: ${posture.signerCount} (${posture.signerSha256Prefix ?: "—"})",
-          style = MonoTokenTextStyle,
-          color = MaterialTheme.colorScheme.primary,
-        )
-        Text(
-          text = posture.malwareVerdict.userExplanation,
-          style = MaterialTheme.typography.bodySmall,
-          color = MaterialTheme.colorScheme.onSurface,
-        )
-        Text(
-          text = "Fehlalarm-Einordnung: ${posture.malwareVerdict.falsePositiveRisk}",
-          style = MaterialTheme.typography.bodySmall,
-          color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-
-        if (posture.tamperSignals.isNotEmpty()) {
-          HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
-          posture.tamperSignals.forEach { signal ->
-            Text(
-              text = "• ${signal.label}: ${signal.detail}",
-              style = MaterialTheme.typography.bodySmall,
-              color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-          }
-        }
-      }
-    }
-
-    // Network Activity & Capability Profile Card
-    val networkProfile = posture.networkActivityProfile
-    Card(
-      modifier = Modifier.fillMaxWidth().testTag("app_network_activity_card_${app.packageName}"),
-      shape = MaterialTheme.shapes.medium,
-      colors =
-        CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
-      border =
-        BorderStroke(
-          1.dp,
-          if (networkProfile.usesCleartextTraffic) MaterialTheme.colorScheme.tertiary.copy(alpha = 0.55f)
-          else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f),
-        ),
-    ) {
-      Column(
-        modifier = Modifier.fillMaxWidth().padding(14.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-      ) {
-        Row(
-          modifier = Modifier.fillMaxWidth(),
-          horizontalArrangement = Arrangement.SpaceBetween,
-          verticalAlignment = Alignment.CenterVertically,
+        Surface(
+          shape = MaterialTheme.shapes.extraSmall,
+          color =
+            when (networkProfile.telemetryStatus) {
+              NetworkTelemetryStatus.OBSERVED -> MaterialTheme.colorScheme.primaryContainer
+              NetworkTelemetryStatus.OS_RESTRICTED -> MaterialTheme.colorScheme.secondaryContainer
+              NetworkTelemetryStatus.NO_NETWORK_CAPABILITY ->
+                MaterialTheme.colorScheme.surfaceContainerHighest
+            },
         ) {
-          Row(
-            modifier = Modifier.weight(1f),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-          ) {
-            Icon(
-              imageVector = Icons.Outlined.NetworkCheck,
-              contentDescription = null,
-              tint = MaterialTheme.colorScheme.primary,
-              modifier = Modifier.size(18.dp),
-            )
-            Text(
-              text = "Netzwerkaktivität & Übertragung",
-              style = MaterialTheme.typography.titleSmall,
-              color = MaterialTheme.colorScheme.onSurface,
-              modifier = Modifier.semantics { heading() },
-            )
-          }
-          Surface(
-            shape = MaterialTheme.shapes.extraSmall,
+          Text(
+            text = networkProfile.telemetryStatus.label,
+            style = MaterialTheme.typography.labelSmall,
             color =
               when (networkProfile.telemetryStatus) {
-                NetworkTelemetryStatus.OBSERVED -> MaterialTheme.colorScheme.primaryContainer
-                NetworkTelemetryStatus.OS_RESTRICTED -> MaterialTheme.colorScheme.secondaryContainer
+                NetworkTelemetryStatus.OBSERVED -> MaterialTheme.colorScheme.onPrimaryContainer
+                NetworkTelemetryStatus.OS_RESTRICTED ->
+                  MaterialTheme.colorScheme.onSecondaryContainer
                 NetworkTelemetryStatus.NO_NETWORK_CAPABILITY ->
-                  MaterialTheme.colorScheme.surfaceContainerHighest
+                  MaterialTheme.colorScheme.onSurfaceVariant
               },
+            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
+          )
+        }
+      }
+
+      SelectableDiagnosticContent {
+        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+          Text(
+            text = networkProfile.activityTierLabel,
+            style = MaterialTheme.typography.labelLarge,
+            color = MaterialTheme.colorScheme.primary,
+          )
+          Text(
+            text = networkProfile.formattedTransferSummary,
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+          )
+        }
+      }
+
+      FlowRow(
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+      ) {
+        networkProfile.capabilityTags.forEach { tag ->
+          val highlightWarn = tag.contains("HTTP", ignoreCase = true) || tag.contains("Autostart")
+          Surface(
+            shape = MaterialTheme.shapes.small,
+            color =
+              if (highlightWarn) MaterialTheme.colorScheme.tertiaryContainer
+              else MaterialTheme.colorScheme.surfaceContainerHighest,
           ) {
             Text(
-              text = networkProfile.telemetryStatus.label,
+              text = tag,
               style = MaterialTheme.typography.labelSmall,
               color =
-                when (networkProfile.telemetryStatus) {
-                  NetworkTelemetryStatus.OBSERVED -> MaterialTheme.colorScheme.onPrimaryContainer
-                  NetworkTelemetryStatus.OS_RESTRICTED ->
-                    MaterialTheme.colorScheme.onSecondaryContainer
-                  NetworkTelemetryStatus.NO_NETWORK_CAPABILITY ->
-                    MaterialTheme.colorScheme.onSurfaceVariant
-                },
-              modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
+                if (highlightWarn) MaterialTheme.colorScheme.onTertiaryContainer
+                else MaterialTheme.colorScheme.onSurfaceVariant,
+              modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
             )
-          }
-        }
-
-        Text(
-          text = networkProfile.activityTierLabel,
-          style = MaterialTheme.typography.labelLarge,
-          color = MaterialTheme.colorScheme.primary,
-        )
-        Text(
-          text = networkProfile.formattedTransferSummary,
-          style = MaterialTheme.typography.bodySmall,
-          color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-
-        FlowRow(
-          horizontalArrangement = Arrangement.spacedBy(6.dp),
-          verticalArrangement = Arrangement.spacedBy(6.dp),
-        ) {
-          networkProfile.capabilityTags.forEach { tag ->
-            val highlightWarn = tag.contains("HTTP", ignoreCase = true) || tag.contains("Autostart")
-            Surface(
-              shape = MaterialTheme.shapes.small,
-              color =
-                if (highlightWarn) MaterialTheme.colorScheme.tertiaryContainer
-                else MaterialTheme.colorScheme.surfaceContainerHighest,
-            ) {
-              Text(
-                text = tag,
-                style = MaterialTheme.typography.labelSmall,
-                color =
-                  if (highlightWarn) MaterialTheme.colorScheme.onTertiaryContainer
-                  else MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
-              )
-            }
           }
         }
       }
     }
+  }
+}
 
-    // Toggleable Rethink-Compatible Firewall Rules Section
-    Card(
-      modifier = Modifier.fillMaxWidth().testTag("app_rethink_rules_section_${app.packageName}"),
-      shape = MaterialTheme.shapes.medium,
-      colors =
-        CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer),
-      border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f)),
+@Composable
+private fun RethinkRulesHeaderCard(
+  app: InstalledAppPermissionInfo,
+  posture: AppSecurityPosture,
+  activeRuleCount: Int,
+  totalRuleCount: Int,
+) {
+  Card(
+    modifier = Modifier.fillMaxWidth().testTag("app_rethink_rules_section_${app.packageName}"),
+    shape = MaterialTheme.shapes.medium,
+    colors =
+      CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer),
+    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f)),
+  ) {
+    Column(
+      modifier = Modifier.fillMaxWidth().padding(14.dp),
+      verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-      Column(
-        modifier = Modifier.fillMaxWidth().padding(14.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
+      Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
       ) {
         Row(
-          modifier = Modifier.fillMaxWidth(),
-          horizontalArrangement = Arrangement.SpaceBetween,
+          modifier = Modifier.weight(1f),
+          horizontalArrangement = Arrangement.spacedBy(8.dp),
           verticalAlignment = Alignment.CenterVertically,
         ) {
-          Row(
-            modifier = Modifier.weight(1f),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-          ) {
-            Icon(
-              imageVector = Icons.Filled.Shield,
-              contentDescription = null,
-              tint = MaterialTheme.colorScheme.onSecondaryContainer,
-              modifier = Modifier.size(18.dp),
-            )
-            Column {
-              Text(
-                text = "Rethink-Firewall-Regeln",
-                style = MaterialTheme.typography.titleSmall,
-                color = MaterialTheme.colorScheme.onSecondaryContainer,
-                modifier = Modifier.semantics { heading() },
-              )
-              Text(
-                text = posture.firewallRecommendation.rethinkRuleHint,
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = 0.85f),
-              )
-            }
-          }
-          Surface(
-            shape = MaterialTheme.shapes.small,
-            color = MaterialTheme.colorScheme.surface.copy(alpha = 0.72f),
-          ) {
+          Icon(
+            imageVector = Icons.Filled.Shield,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onSecondaryContainer,
+            modifier = Modifier.size(18.dp),
+          )
+          Column {
             Text(
-              text = "$activeRuleCount/${rules.size} aktiv",
-              style = MonoTokenTextStyle,
-              color = MaterialTheme.colorScheme.onSurface,
-              modifier =
-                Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
-                  .testTag("app_rethink_active_count_${app.packageName}"),
+              text = "Rethink-Firewall-Regeln",
+              style = MaterialTheme.typography.titleSmall,
+              color = MaterialTheme.colorScheme.onSecondaryContainer,
+              modifier = Modifier.semantics { heading() },
+            )
+            Text(
+              text = posture.firewallRecommendation.rethinkRuleHint,
+              style = MaterialTheme.typography.labelSmall,
+              color = MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = 0.85f),
             )
           }
         }
-
-        Text(
-          text =
-            "Auf Basis der erkannten Berechtigungen und Netzwerkaktivität vorgeschlagen. Schalte Regeln passend zu deinem Bedarf ein oder aus:",
-          style = MaterialTheme.typography.bodySmall,
-          color = MaterialTheme.colorScheme.onSecondaryContainer,
-        )
-
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-          rules.forEach { rule ->
-            val enabled = effectiveStates[rule.id] ?: rule.recommendedEnabled
-            RethinkFirewallRuleToggleItem(
-              rule = rule,
-              enabled = enabled,
-              onCheckedChange = { checked -> toggleRule(rule.id, checked) },
-            )
-          }
-        }
-
-        if (activeOverrides.isNotEmpty()) {
-          Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.End,
-          ) {
-            TextButton(
-              onClick = ::resetRules,
-              modifier =
-                Modifier.minimumInteractiveComponentSize()
-                  .testTag("app_rethink_reset_${app.packageName}"),
-            ) {
-              Icon(
-                imageVector = Icons.Filled.RestartAlt,
-                contentDescription = null,
-                modifier = Modifier.size(16.dp),
-              )
-              Spacer(modifier = Modifier.width(6.dp))
-              Text("Empfehlungen zurücksetzen")
-            }
-          }
-        }
-
-        if (onCopyRethinkRules != null) {
-          FilledTonalButton(
-            onClick = {
-              val formatted =
-                RethinkFirewallRuleEngine.formatRethinkRuleSummary(app, rules, activeOverrides)
-              onCopyRethinkRules(formatted)
-            },
-            colors =
-              ButtonDefaults.filledTonalButtonColors(
-                containerColor = MaterialTheme.colorScheme.primary,
-                contentColor = MaterialTheme.colorScheme.onPrimary,
-              ),
+        Surface(
+          shape = MaterialTheme.shapes.small,
+          color = MaterialTheme.colorScheme.surface.copy(alpha = 0.72f),
+        ) {
+          Text(
+            text = "$activeRuleCount/$totalRuleCount aktiv",
+            style = MonoTokenTextStyle,
+            color = MaterialTheme.colorScheme.onSurface,
             modifier =
-              Modifier.fillMaxWidth()
-                .minimumInteractiveComponentSize()
-                .testTag("copy_rethink_rules_button_${app.packageName}"),
+              Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                .testTag("app_rethink_active_count_${app.packageName}"),
+          )
+        }
+      }
+      Text(
+        text =
+          "Auf Basis der erkannten Berechtigungen und Netzwerkaktivität vorgeschlagen. Schalte Regeln passend zu deinem Bedarf ein oder aus:",
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSecondaryContainer,
+      )
+    }
+  }
+}
+
+@Composable
+private fun RethinkRulesActionsCard(
+  app: InstalledAppPermissionInfo,
+  rules: List<RethinkFirewallRule>,
+  activeOverrides: Map<String, Boolean>,
+  onResetRules: (() -> Unit)?,
+  onCopyRethinkRules: ((String) -> Unit)?,
+  onOpenRethinkGuide: () -> Unit,
+) {
+  Card(
+    shape = MaterialTheme.shapes.medium,
+    colors =
+      CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer),
+    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f)),
+  ) {
+    Column(
+      modifier = Modifier.fillMaxWidth().padding(14.dp),
+      verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+      if (activeOverrides.isNotEmpty() && onResetRules != null) {
+        Row(
+          modifier = Modifier.fillMaxWidth(),
+          horizontalArrangement = Arrangement.End,
+        ) {
+          TextButton(
+            onClick = onResetRules,
+            modifier =
+              Modifier.minimumInteractiveComponentSize()
+                .testTag("app_rethink_reset_${app.packageName}"),
           ) {
             Icon(
-              imageVector = Icons.Filled.ContentCopy,
+              imageVector = Icons.Filled.RestartAlt,
               contentDescription = null,
               modifier = Modifier.size(16.dp),
             )
-            Spacer(modifier = Modifier.width(8.dp))
-            Text("Aktive Regeln für Rethink kopieren")
+            Spacer(modifier = Modifier.width(6.dp))
+            Text("Empfehlungen zurücksetzen")
           }
         }
+      }
 
+      if (onCopyRethinkRules != null) {
         FilledTonalButton(
-          onClick = onOpenRethinkGuide,
+          onClick = {
+            val formatted =
+              RethinkFirewallRuleEngine.formatRethinkRuleSummary(app, rules, activeOverrides)
+            onCopyRethinkRules(formatted)
+          },
           colors =
             ButtonDefaults.filledTonalButtonColors(
-              containerColor = MaterialTheme.colorScheme.surface,
-              contentColor = MaterialTheme.colorScheme.onSurface,
+              containerColor = MaterialTheme.colorScheme.primary,
+              contentColor = MaterialTheme.colorScheme.onPrimary,
             ),
           modifier =
             Modifier.fillMaxWidth()
               .minimumInteractiveComponentSize()
-              .testTag("sheet_open_rethink_button"),
+              .testTag("copy_rethink_rules_button_${app.packageName}"),
         ) {
           Icon(
-            imageVector = Icons.Outlined.Dns,
+            imageVector = Icons.Filled.ContentCopy,
             contentDescription = null,
             modifier = Modifier.size(16.dp),
           )
-          Spacer(modifier = Modifier.width(6.dp))
-          Text("Alle Rethink DNS- & Netzregeln ansehen")
+          Spacer(modifier = Modifier.width(8.dp))
+          Text("Aktive Regeln für Rethink kopieren")
         }
+        Text(
+          text = stringResource(R.string.clipboard_sensitive_disclosure),
+          style = MaterialTheme.typography.labelSmall,
+          color = MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = 0.85f),
+        )
+      }
+
+      FilledTonalButton(
+        onClick = onOpenRethinkGuide,
+        colors =
+          ButtonDefaults.filledTonalButtonColors(
+            containerColor = MaterialTheme.colorScheme.surface,
+            contentColor = MaterialTheme.colorScheme.onSurface,
+          ),
+        modifier =
+          Modifier.fillMaxWidth()
+            .minimumInteractiveComponentSize()
+            .testTag("sheet_open_rethink_button"),
+      ) {
+        Icon(
+          imageVector = Icons.Outlined.Dns,
+          contentDescription = null,
+          modifier = Modifier.size(16.dp),
+        )
+        Spacer(modifier = Modifier.width(6.dp))
+        Text("Alle Rethink DNS- & Netzregeln ansehen")
       }
     }
+  }
+}
 
-    Row(
-      horizontalArrangement = Arrangement.spacedBy(6.dp),
-      verticalAlignment = Alignment.CenterVertically,
-    ) {
-      Icon(
-        imageVector = Icons.Outlined.Info,
-        contentDescription = null,
-        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-        modifier = Modifier.size(15.dp),
-      )
-      Text(
-        text =
-          "Hinweis: ${app.appName} wurde lokal bewertet (kein Malware-Beweis; DeviceCare KI ändert keine fremden VPN-Regeln automatisch).",
-        style = MaterialTheme.typography.labelSmall,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-      )
-    }
+@Composable
+private fun LocalPostureDisclaimerRow(appName: String) {
+  Row(
+    horizontalArrangement = Arrangement.spacedBy(6.dp),
+    verticalAlignment = Alignment.CenterVertically,
+  ) {
+    Icon(
+      imageVector = Icons.Outlined.Info,
+      contentDescription = null,
+      tint = MaterialTheme.colorScheme.onSurfaceVariant,
+      modifier = Modifier.size(15.dp),
+    )
+    Text(
+      text =
+        "Hinweis: $appName wurde lokal bewertet (kein Malware-Beweis; DeviceCare KI ändert keine fremden VPN-Regeln automatisch).",
+      style = MaterialTheme.typography.labelSmall,
+      color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
   }
 }
 
@@ -821,11 +965,13 @@ private fun RethinkFirewallRuleToggleItem(
         }
       }
 
-      Text(
-        text = rule.rethinkSettingPath,
-        style = MonoTokenTextStyle,
-        color = MaterialTheme.colorScheme.primary,
-      )
+      SelectableDiagnosticContent {
+        Text(
+          text = rule.rethinkSettingPath,
+          style = MonoTokenTextStyle,
+          color = MaterialTheme.colorScheme.primary,
+        )
+      }
     }
   }
 }

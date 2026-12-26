@@ -235,26 +235,49 @@ private fun resolveCategoryReadout(
           fillFraction = 0.18f,
         )
       } else {
+        val alertSummary =
+          computeFirewallAlertsSummary(
+            scanResult = apps,
+            ruleOverrides = uiState.appRethinkRuleOverrides,
+          )
         val ratio =
           if (apps.visiblePackageCount > 0) {
-            apps.appsWithHighSensitivityCount.toFloat() / apps.visiblePackageCount.toFloat()
+            maxOf(apps.appsWithHighSensitivityCount, alertSummary.totalAlertAppsCount).toFloat() /
+              apps.visiblePackageCount.toFloat()
           } else 0.2f
         CategoryStatusReadout(
-          badge = "${apps.visiblePackageCount} APPS",
+          badge =
+            if (alertSummary.totalAlertAppsCount > 0) "${alertSummary.totalAlertAppsCount} ALARME"
+            else "${apps.visiblePackageCount} APPS",
           detail =
-            "${apps.appsWithHighSensitivityCount} mit hochsensiblen Rechten · Firewall-Tipps bereit",
+            "${alertSummary.totalAlertAppsCount} Firewall-Hinweise · ${apps.appsWithHighSensitivityCount} Apps mit sensiblen Rechten",
           fillFraction = ratio.coerceIn(0.15f, 1f),
         )
       }
     }
     UniverseDiagnosticCategory.NETWORK_RETHINK -> {
+      val alertSummary =
+        computeFirewallAlertsSummary(
+          scanResult = apps,
+          ruleOverrides = uiState.appRethinkRuleOverrides,
+        )
       val sensitiveCount = apps?.appsWithHighSensitivityCount ?: 0
       CategoryStatusReadout(
-        badge = if (sensitiveCount > 0) "3 PROFILE" else "EMPFEHLUNG",
+        badge =
+          if (alertSummary.isScanned && !alertSummary.hasError) {
+            "${alertSummary.activeRethinkRulesCount} REGELN"
+          } else if (sensitiveCount > 0) "3 PROFILE" else "EMPFEHLUNG",
         detail =
-          if (sensitiveCount > 0) "$sensitiveCount sensible App(s) · abgestimmte Firewall- & DNS-Regeln"
-          else "Alltags-, Datenschutz- und Verdachtsschutz-Profile für dein Netzwerk.",
-        fillFraction = if (sensitiveCount > 0) 0.72f else 0.48f,
+          if (alertSummary.isScanned && !alertSummary.hasError) {
+            "${alertSummary.activeRethinkRulesCount} Rethink-Regeln aktiv · ${alertSummary.blockedAppsCount} Vollsperren empfohlen"
+          } else if (sensitiveCount > 0) {
+            "$sensitiveCount sensible App(s) · abgestimmte Firewall- & DNS-Regeln"
+          } else {
+            "Alltags-, Datenschutz- und Verdachtsschutz-Profile für dein Netzwerk."
+          },
+        fillFraction =
+          if (alertSummary.isScanned && alertSummary.activeRethinkRulesCount > 0) 0.78f
+          else if (sensitiveCount > 0) 0.72f else 0.48f,
       )
     }
     UniverseDiagnosticCategory.PRIVACY_COCKPIT -> {
@@ -916,6 +939,27 @@ fun InteractiveDiagnosticMatrixCard(
           label = "matrixBatteryFraction",
         )
 
+      val firewallSummary =
+        remember(uiState.installedAppsScanResult, uiState.appRethinkRuleOverrides) {
+          computeFirewallAlertsSummary(
+            scanResult = uiState.installedAppsScanResult,
+            ruleOverrides = uiState.appRethinkRuleOverrides,
+          )
+        }
+      val firewallAlertShare =
+        if (firewallSummary.isScanned && !firewallSummary.hasError && firewallSummary.scannedAppsCount > 0) {
+          (firewallSummary.totalAlertAppsCount.toFloat() / firewallSummary.scannedAppsCount.toFloat())
+            .coerceIn(0.05f, 1f)
+        } else {
+          0.20f
+        }
+      val firewallFraction by
+        animateFloatAsState(
+          targetValue = firewallAlertShare,
+          animationSpec = tween(550),
+          label = "matrixFirewallFraction",
+        )
+
       Surface(
         shape = MaterialTheme.shapes.medium,
         color = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.82f),
@@ -929,8 +973,15 @@ fun InteractiveDiagnosticMatrixCard(
               Triple("RAM", ramFraction, UniverseDiagnosticCategory.SYSTEM_HEALTH.accentColor),
               Triple("Speicher", storageFraction, UniverseDiagnosticCategory.PRIVACY_COCKPIT.accentColor),
               Triple("Akku", batteryFraction, UniverseDiagnosticCategory.BATTERY.accentColor),
+              Triple("Firewall", firewallFraction, UniverseDiagnosticCategory.APPS_SECURITY.accentColor),
             )
           labels.forEach { (name, fraction, color) ->
+            val showLivePct =
+              when (name) {
+                "Akku" -> hasLiveMetrics || uiState.batterySnapshot?.percent != null
+                "Firewall" -> firewallSummary.isScanned && !firewallSummary.hasError
+                else -> hasLiveMetrics
+              }
             Row(
               modifier = Modifier.fillMaxWidth(),
               verticalAlignment = Alignment.CenterVertically,
@@ -956,11 +1007,14 @@ fun InteractiveDiagnosticMatrixCard(
                 )
               }
               Text(
-                text = if (hasLiveMetrics || (name == "Akku" && uiState.batterySnapshot?.percent != null)) {
-                  "${(fraction * 100f).roundToInt()}%"
-                } else {
-                  "Bereit"
-                },
+                text =
+                  if (name == "Firewall" && showLivePct) {
+                    "${firewallSummary.totalAlertAppsCount} Alarme"
+                  } else if (showLivePct) {
+                    "${(fraction * 100f).roundToInt()}%"
+                  } else {
+                    "Bereit"
+                  },
                 style = MonoTokenTextStyle,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
               )

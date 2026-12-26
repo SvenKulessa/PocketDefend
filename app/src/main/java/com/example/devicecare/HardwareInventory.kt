@@ -8,7 +8,9 @@ import android.hardware.SensorEvent
 import android.hardware.SensorEventListener
 import android.hardware.SensorManager
 import android.os.Build
+import android.os.Process
 import android.os.StatFs
+import android.os.SystemClock
 import java.util.Locale
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
@@ -40,6 +42,8 @@ data class HardwareSnapshot(
   val featureTotal: Int?,
   val sensorError: String? = null,
   val featureError: String? = null,
+  val capabilities: List<HardwareCapabilityItem> = emptyList(),
+  val quantitativeSummary: HardwareQuantitativeSummary? = null,
 )
 
 enum class HardwareSampleStatus { OBSERVED, NOT_PROVEN, UNSUPPORTED, DENIED }
@@ -104,6 +108,13 @@ object AndroidHardwareInventory {
   )
 
   fun collect(context: Context): HardwareSnapshot {
+    val startElapsedMs = SystemClock.elapsedRealtime()
+    val startCpuMs =
+      try {
+        Process.getElapsedCpuTime()
+      } catch (_: RuntimeException) {
+        0L
+      }
     val metrics = mutableListOf(
       HardwareMetric("Hersteller / Modell", listOf(Build.MANUFACTURER, Build.MODEL).filter { it.isNotBlank() }.joinToString(" ").ifBlank { "Nicht verfügbar" }),
       HardwareMetric("Android / API", Build.VERSION.RELEASE + " / " + Build.VERSION.SDK_INT),
@@ -175,8 +186,22 @@ object AndroidHardwareInventory {
       features = emptyList()
       featureTotal = null
     }
+
+    val observedAtMillis = System.currentTimeMillis()
+    val sensorTypesPresent = allSensors?.mapTo(mutableSetOf()) { it.type }
+    val (capabilities, quantitativeSummary) =
+      AndroidHardwareCapabilityCollector.collect(
+        context = context,
+        observedAtMillis = observedAtMillis,
+        sensorTypesPresent = sensorTypesPresent,
+        reportedSensorTotal = allSensors?.size,
+        sensorError = sensorError,
+        measurementStartElapsedMs = startElapsedMs,
+        cpuStartMs = startCpuMs,
+      )
+
     return HardwareSnapshot(
-      observedAtMillis = System.currentTimeMillis(),
+      observedAtMillis = observedAtMillis,
       metrics = metrics,
       sensors = sensors,
       sensorTotal = allSensors?.size,
@@ -184,6 +209,8 @@ object AndroidHardwareInventory {
       featureTotal = featureTotal,
       sensorError = sensorError,
       featureError = featureError,
+      capabilities = capabilities,
+      quantitativeSummary = quantitativeSummary,
     )
   }
 

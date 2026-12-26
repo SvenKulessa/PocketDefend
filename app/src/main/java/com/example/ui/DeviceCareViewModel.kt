@@ -24,6 +24,9 @@ import com.example.data.DesignPreferences
 import com.example.data.DesignPreferencesRepository
 import com.example.devicecare.AndroidSystemSecurityReader
 import com.example.devicecare.InspectionResult
+import com.example.devicecare.OwnAppStorageCacheAnalyzer
+import com.example.devicecare.StorageCacheAnalysisResult
+import com.example.devicecare.StorageCacheItem
 import com.example.devicecare.SystemSecuritySnapshot
 import com.example.devicecare.collectSystemHealthSnapshot
 import com.example.devicecare.presentInspection
@@ -137,6 +140,10 @@ data class DeviceCareUiState(
   val systemSecurityChecking: Boolean = false,
   val systemSecuritySnapshot: SystemSecuritySnapshot? = null,
   val systemSecurityErrorMessage: String? = null,
+  // On-demand Own-App Storage & Cache Analysis (sandbox-only, never persisted)
+  val storageAnalysisScanning: Boolean = false,
+  val storageAnalysisResult: StorageCacheAnalysisResult? = null,
+  val clearingStorageItemId: String? = null,
 ) {
   val verifiedCount: Int
     get() =
@@ -196,6 +203,9 @@ class DeviceCareViewModel(application: Application) : AndroidViewModel(applicati
   private val systemSecurityCheckingFlow = MutableStateFlow(false)
   private val systemSecuritySnapshotFlow = MutableStateFlow<SystemSecuritySnapshot?>(null)
   private val systemSecurityErrorFlow = MutableStateFlow<String?>(null)
+  private val storageAnalysisScanningFlow = MutableStateFlow(false)
+  private val storageAnalysisResultFlow = MutableStateFlow<StorageCacheAnalysisResult?>(null)
+  private val clearingStorageItemIdFlow = MutableStateFlow<String?>(null)
 
   private val sandboxDispatcher =
     DeviceScoringDispatcher(
@@ -282,9 +292,18 @@ class DeviceCareViewModel(application: Application) : AndroidViewModel(applicati
       )
     }
 
+  private val storageTupleFlow =
+    combine(
+      storageAnalysisScanningFlow,
+      storageAnalysisResultFlow,
+      clearingStorageItemIdFlow,
+    ) { scanning, result, clearingId ->
+      Triple(scanning, result, clearingId)
+    }
+
   private val combinedInspectionTupleFlow =
-    combine(inspectionTupleFlow, systemSecurityTupleFlow) { insp, sec ->
-      insp to sec
+    combine(inspectionTupleFlow, systemSecurityTupleFlow, storageTupleFlow) { insp, sec, storage ->
+      Triple(insp, sec, storage)
     }
 
   private data class InspectionBundle(
@@ -342,8 +361,8 @@ class DeviceCareViewModel(application: Application) : AndroidViewModel(applicati
         filterFlow,
         sandboxFlow,
         appPermissionsTupleFlow,
-      ) { prefs, inspPair, filter, sandbox, appPerms ->
-        val (insp, sec) = inspPair
+      ) { prefs, inspTriple, filter, sandbox, appPerms ->
+        val (insp, sec, storage) = inspTriple
         val filtered =
           DeviceCareRoadmapData.tasks.filter { task ->
             val effectiveStatus =
@@ -462,6 +481,9 @@ class DeviceCareViewModel(application: Application) : AndroidViewModel(applicati
           systemSecurityChecking = sec.first,
           systemSecuritySnapshot = sec.second,
           systemSecurityErrorMessage = sec.third,
+          storageAnalysisScanning = storage.first,
+          storageAnalysisResult = storage.second,
+          clearingStorageItemId = storage.third,
         )
       }
       .stateIn(
@@ -502,6 +524,7 @@ class DeviceCareViewModel(application: Application) : AndroidViewModel(applicati
                   checkCancellation = { coroutineContext.ensureActive() },
                 )
             val systemHealth = collectSystemHealthSnapshot(context)
+            val batteryDashboardSnap = AndroidBatteryHealthMonitor(context).readSnapshot()
             val elapsedMs = (SystemClock.elapsedRealtime() - startElapsed).coerceAtLeast(0)
             val cpuMs = (Process.getElapsedCpuTime() - startCpu).coerceAtLeast(0)
             presentInspection(
@@ -513,7 +536,12 @@ class DeviceCareViewModel(application: Application) : AndroidViewModel(applicati
               elapsedMs = elapsedMs,
               cpuMs = cpuMs,
               systemHealthSnapshot = systemHealth,
-            )
+            ) to batteryDashboardSnap
+          }.let { (inspResult, batterySnap) ->
+            batterySnapshotFlow.value = batterySnap
+            batteryTrendHistoryFlow.value =
+              BatteryTrendRecorder.append(batteryTrendHistoryFlow.value, batterySnap)
+            inspResult
           }
         inspectionResultFlow.value = result
         val inspectionChargingStatus =
@@ -700,6 +728,65 @@ class DeviceCareViewModel(application: Application) : AndroidViewModel(applicati
     startInstalledAppsScan()
     runSystemSecurityCheck()
     startManualInspection()
+  }
+
+  /**
+   * Analysiert ausschließlich die eigenen App-Sandbox-Verzeichnisse (cacheDir, codeCacheDir,
+   * externalCacheDir, eigene Dateien). Startet erst nach explizitem Nutzertipp.
+   */
+  fun scanOwnAppStorageCaches() {
+    if (storageAnalysisScanningFlow.value) return
+    storageAnalysisScanningFlow.value = true
+
+    viewModelScope.launch {
+      try {
+        val context = getApplication<Application>().applicationContext
+        val result =
+          withContext(Dispatchers.IO) {
+            OwnAppStorageCacheAnalyzer.analyze(context)
+          }
+        storageAnalysisResultFlow.value = result
+      } catch (cancelled: CancellationException) {
+        throw cancelled
+      } catch (_: RuntimeException) {
+        storageAnalysisResultFlow.value =
+          StorageCacheAnalysisResult(
+            scannedAtMillis = System.currentTimeMillis(),
+            items = emptyList(),
+            totalReclaimableCacheBytes = 0L,
+            totalLargeFilesBytes = 0L,
+            errorMessage = "Eigener App-Speicher konnte nicht analysiert werden.",
+          )
+      } finally {
+        storageAnalysisScanningFlow.value = false
+      }
+    }
+  }
+
+  fun clearOwnAppCacheItem(item: StorageCacheItem) {
+    if (clearingStorageItemIdFlow.value != null) return
+    clearingStorageItemIdFlow.value = item.id
+
+    viewModelScope.launch {
+      try {
+        val context = getApplication<Application>().applicationContext
+        val (outcome, refreshed) =
+          withContext(Dispatchers.IO) {
+            val clearOutcome = OwnAppStorageCacheAnalyzer.clearCacheItem(context, item)
+            val updated = OwnAppStorageCacheAnalyzer.analyze(context)
+            clearOutcome to updated
+          }
+        storageAnalysisResultFlow.value =
+          refreshed.copy(lastClearedItemLabel = outcome.message)
+        settingsMessageFlow.value = outcome.message
+      } catch (cancelled: CancellationException) {
+        throw cancelled
+      } catch (_: RuntimeException) {
+        settingsMessageFlow.value = "Cache-Eintrag konnte lokal nicht geleert werden."
+      } finally {
+        clearingStorageItemIdFlow.value = null
+      }
+    }
   }
 
   fun updateAppSearchQuery(query: String) {

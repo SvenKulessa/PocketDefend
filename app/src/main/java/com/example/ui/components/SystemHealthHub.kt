@@ -192,6 +192,7 @@ internal fun overallHealthIndicator(
   battery: HealthMetricIndicator,
   memory: HealthMetricIndicator,
   storage: HealthMetricIndicator,
+  firewall: HealthMetricIndicator? = null,
 ): HealthMetricIndicator {
   if (!hasResult) {
     return HealthMetricIndicator(
@@ -201,7 +202,7 @@ internal fun overallHealthIndicator(
       contentDescription = "System-Übersicht wartet auf manuellen Scan",
     )
   }
-  val worst = listOf(battery, memory, storage).maxBy { it.level.rank }
+  val worst = listOfNotNull(battery, memory, storage, firewall).maxBy { it.level.rank }
   return when {
     isStale ->
       HealthMetricIndicator(
@@ -288,15 +289,35 @@ fun SystemHealthDashboardHub(
   onOpenCloudSync: () -> Unit,
   modifier: Modifier = Modifier,
   onOpenRethinkGuide: () -> Unit = {},
+  onRunAppScan: (() -> Unit)? = null,
 ) {
   val result = uiState.inspectionResult
+  val batterySnapshot = uiState.batterySnapshot
   val isStale = uiState.isInspectionStale
   val sys = result?.systemHealthSnapshot
 
+  val effectiveBatteryPercent = result?.batteryPercent ?: batterySnapshot?.percent
+  val effectiveBatteryChargingState =
+    result?.batteryChargingState
+      ?: batterySnapshot?.chargingStatus?.takeIf { it.name != "UNKNOWN" }?.name
+  val effectiveBatteryTemp =
+    result?.batteryTemperatureDisplay
+      ?: batterySnapshot?.temperatureCelsius?.let {
+        String.format(java.util.Locale.GERMAN, "%.1f °C", it)
+      }
+
+  val firewallSummary =
+    androidx.compose.runtime.remember(uiState.installedAppsScanResult, uiState.appRethinkRuleOverrides) {
+      computeFirewallAlertsSummary(
+        scanResult = uiState.installedAppsScanResult,
+        ruleOverrides = uiState.appRethinkRuleOverrides,
+      )
+    }
+
   val batteryIndicator =
     batteryHealthIndicator(
-      percent = result?.batteryPercent,
-      chargingState = result?.batteryChargingState,
+      percent = effectiveBatteryPercent,
+      chargingState = effectiveBatteryChargingState,
     )
   val memoryIndicator =
     memoryHealthIndicator(
@@ -304,26 +325,29 @@ fun SystemHealthDashboardHub(
       lowMemoryReported = sys?.lowMemoryReported == true,
     )
   val storageIndicator = storageHealthIndicator(fraction = sys?.storageUsedFraction)
+  val hasLiveTelemetry =
+    result != null || batterySnapshot != null || firewallSummary.isScanned
   val overallIndicator =
     overallHealthIndicator(
-      hasResult = result != null,
-      isStale = isStale,
+      hasResult = hasLiveTelemetry,
+      isStale = isStale && result != null,
       battery = batteryIndicator,
       memory = memoryIndicator,
       storage = storageIndicator,
+      firewall = firewallSummary.indicator,
     )
 
   val (overallAccent, overallBg, overallFg) = overallIndicator.level.colors()
   val headerBg =
     when {
-      result == null -> MaterialTheme.colorScheme.tertiaryContainer
-      isStale -> MaterialTheme.colorScheme.errorContainer
+      !hasLiveTelemetry -> MaterialTheme.colorScheme.tertiaryContainer
+      isStale && result != null -> MaterialTheme.colorScheme.errorContainer
       else -> overallBg
     }
   val headerFg =
     when {
-      result == null -> MaterialTheme.colorScheme.onTertiaryContainer
-      isStale -> MaterialTheme.colorScheme.onErrorContainer
+      !hasLiveTelemetry -> MaterialTheme.colorScheme.onTertiaryContainer
+      isStale && result != null -> MaterialTheme.colorScheme.onErrorContainer
       else -> overallFg
     }
 
@@ -345,7 +369,7 @@ fun SystemHealthDashboardHub(
         )
         Text(
           text =
-            if (result == null) stringResource(R.string.hub_telemetry_subtitle_idle)
+            if (!hasLiveTelemetry) stringResource(R.string.hub_telemetry_subtitle_idle)
             else stringResource(R.string.hub_telemetry_subtitle_live),
           style = MaterialTheme.typography.bodySmall,
           color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -366,7 +390,7 @@ fun SystemHealthDashboardHub(
           Icon(
             imageVector = overallIndicator.icon,
             contentDescription = overallIndicator.contentDescription,
-            tint = if (result == null || isStale) headerFg else overallAccent,
+            tint = if (!hasLiveTelemetry || (isStale && result != null)) headerFg else overallAccent,
             modifier = Modifier.size(14.dp),
           )
           Text(
@@ -384,7 +408,9 @@ fun SystemHealthDashboardHub(
         horizontalArrangement = Arrangement.spacedBy(12.dp),
       ) {
         BatteryTelemetryHubCard(
-          result = result,
+          percent = effectiveBatteryPercent,
+          chargingState = effectiveBatteryChargingState,
+          temperatureDisplay = effectiveBatteryTemp,
           indicator = batteryIndicator,
           onClick = onOpenBatteryMonitor,
           modifier = Modifier.weight(1f),
@@ -408,7 +434,9 @@ fun SystemHealthDashboardHub(
         horizontalArrangement = Arrangement.spacedBy(12.dp),
       ) {
         BatteryTelemetryHubCard(
-          result = result,
+          percent = effectiveBatteryPercent,
+          chargingState = effectiveBatteryChargingState,
+          temperatureDisplay = effectiveBatteryTemp,
           indicator = batteryIndicator,
           onClick = onOpenBatteryMonitor,
           modifier = Modifier.weight(1f),
@@ -427,6 +455,15 @@ fun SystemHealthDashboardHub(
         modifier = Modifier.fillMaxWidth(),
       )
     }
+
+    FirewallAlertsDashboardCard(
+      summary = firewallSummary,
+      isScanning = uiState.installedAppsScanning,
+      onRunAppScan = onRunAppScan,
+      onOpenAppPermissions = onOpenAppPermissions,
+      onOpenRethinkGuide = onOpenRethinkGuide,
+      modifier = Modifier.fillMaxWidth(),
+    )
 
     CentralHubModulesGrid(
       uiState = uiState,
@@ -476,21 +513,23 @@ private fun HealthIndicatorStatusPill(
 
 @Composable
 private fun BatteryTelemetryHubCard(
-  result: InspectionResult?,
+  percent: Int?,
+  chargingState: String?,
+  temperatureDisplay: String?,
   indicator: HealthMetricIndicator,
   onClick: () -> Unit,
   modifier: Modifier = Modifier,
 ) {
-  val pct = result?.batteryPercent
-  val progress = (pct ?: 0) / 100f
+  val progress = (percent ?: 0) / 100f
   val (accentColor, _, _) = indicator.level.colors()
+  val hasData = percent != null
   val subtitle =
     when {
-      result == null -> "Nach Scan"
-      result.batteryChargingState == "CHARGING" -> "Lädt · ${result.batteryTemperatureDisplay ?: "—"}"
-      result.batteryChargingState == "FULL" -> "Voll geladen"
-      result.batteryChargingState != null -> result.batteryTemperatureDisplay ?: result.batteryChargingState
-      else -> "Nicht verfügbar"
+      !hasData -> "Nach Scan"
+      chargingState == "CHARGING" -> "Lädt · ${temperatureDisplay ?: "—"}"
+      chargingState == "FULL" -> "Voll geladen"
+      chargingState != null -> temperatureDisplay ?: chargingState
+      else -> temperatureDisplay ?: "Lokal gelesen"
     }
 
   TelemetryGaugeCard(
@@ -499,12 +538,12 @@ private fun BatteryTelemetryHubCard(
     indicator = indicator,
     indicatorTag = "hub_battery_status_icon",
     fraction = progress,
-    centerText = if (pct != null) "$pct%" else "—",
+    centerText = if (percent != null) "$percent%" else "—",
     primaryDetail =
       when {
-        result == null -> "Manuell starten"
-        result.batteryChargingState == "CHARGING" -> "Netzbetrieb"
-        result.batteryChargingState == "DISCHARGING" -> "Akkubetrieb"
+        !hasData -> "Manuell starten"
+        chargingState == "CHARGING" -> "Netzbetrieb"
+        chargingState == "DISCHARGING" -> "Akkubetrieb"
         else -> "Lokal gelesen"
       },
     monoFooter = subtitle,
