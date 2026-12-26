@@ -15,6 +15,14 @@ val offlineQaEnabled = providers.gradleProperty("pocketdefend.offlineQa")
   .map { it.toBooleanStrict() }
   .orElse(false)
 
+val offlineQa2Enabled = providers.gradleProperty("pocketdefend.offlineQa2")
+  .map { it.toBooleanStrict() }
+  .orElse(false)
+
+check(!offlineQa2Enabled.get() || offlineQaEnabled.get()) {
+  "Offline-QA2 requires pocketdefend.offlineQa=true."
+}
+
 if (offlineQaEnabled.get()) {
   // A QA artifact is intentionally not allowed to include private local provider config.
   check(!rootProject.file(".env").exists() && !file(".env").exists() &&
@@ -80,8 +88,11 @@ android {
     if (offlineQaEnabled.get()) {
       create("qa") {
         initWith(getByName("debug"))
-        applicationIdSuffix = ".qa"
-        versionNameSuffix = "-qa"
+        // QA2 is opt-in and uses the same offline source-set, not debug/release.
+        applicationIdSuffix = if (offlineQa2Enabled.get()) ".qa2" else ".qa"
+        versionNameSuffix = if (offlineQa2Enabled.get()) "-qa2" else "-qa"
+        manifestPlaceholders["pocketdefendQaLabel"] =
+          if (offlineQa2Enabled.get()) "PocketDefend QA2" else "PocketDefend QA"
         matchingFallbacks += listOf("debug")
         buildConfigField("boolean", "OFFLINE_QA", "true")
         buildConfigField("boolean", "USE_PLAY_INTEGRITY", "false")
