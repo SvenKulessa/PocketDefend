@@ -44,7 +44,7 @@ Kontaktdaten oder Hinweise, die außerhalb der App an den Support gesendet werde
 
 ## 10. Änderungen dieser Erklärung
 
-Fassung: 12.12.2026 – Vorabfassung. Bei Änderungen am Funktionsumfang, an Datenflüssen oder Speicherfristen werden diese Erklärung und die In-App-Ansicht gemeinsam aktualisiert. Vor einer öffentlichen Veröffentlichung wird eine frei erreichbare HTTPS-Datenschutzseite bereitgestellt.
+Fassung: 26.12.2026 – Vorabfassung. Bei Änderungen am Funktionsumfang, an Datenflüssen oder Speicherfristen werden diese Erklärung und die In-App-Ansicht gemeinsam aktualisiert. Vor einer öffentlichen Veröffentlichung wird eine frei erreichbare HTTPS-Datenschutzseite bereitgestellt.
 
 ---
 

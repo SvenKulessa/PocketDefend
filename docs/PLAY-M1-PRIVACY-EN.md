@@ -44,7 +44,7 @@ Support details sent voluntarily outside the app are not part of on-device diagn
 
 ## 10. Changes to this policy
 
-Version: 12 December 2026 – draft notice. Changes to features, data flows, or retention require updating this notice and the in-app view together. A publicly accessible HTTPS privacy page will be provided before public distribution.
+Version: 26 December 2026 – draft notice. Changes to features, data flows, or retention require updating this notice and the in-app view together. A publicly accessible HTTPS privacy page will be provided before public distribution.
 
 ---
 
