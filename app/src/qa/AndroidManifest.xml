@@ -2,7 +2,7 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
     <uses-permission android:name="android.permission.INTERNET" tools:node="remove" />
-    <application android:allowBackup="false" android:label="${pocketdefendQaLabel}">
+    <application android:allowBackup="false" android:label="${pocketdefendQaLabel}" tools:replace="android:label">
         <provider android:name="com.google.firebase.provider.FirebaseInitProvider" android:authorities="${applicationId}.firebaseinitprovider" tools:node="remove" />
     </application>
 </manifest>
