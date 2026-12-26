@@ -102,7 +102,7 @@ class ExampleRobolectricTest {
   @Test
   fun `battery dashboard opens from inspection hero displays cards and navigates back`() {
     composeTestRule.waitForIdle()
-    composeTestRule.onNodeWithTag("open_battery_monitor_button").performClick()
+    composeTestRule.onNodeWithTag("open_battery_monitor_button").performScrollTo().performClick()
     composeTestRule.waitForIdle()
 
     composeTestRule.onNodeWithTag("battery_dashboard_screen").assertExists()
