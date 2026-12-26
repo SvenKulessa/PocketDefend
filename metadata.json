@@ -1,5 +1,5 @@
 {
-  "name": "DeviceCare KI",
+  "name": "PocketDefend",
   "description": "Datenschutzorientierte Android-Gerätepflege mit lokaler Akku-, Speicher- und App-Berechtigungsprüfung, Firewall-Empfehlungen und optionalem KI-Berater.",
   "requestFramePermissions": [],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]

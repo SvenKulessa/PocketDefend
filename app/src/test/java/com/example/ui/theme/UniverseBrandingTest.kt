@@ -9,7 +9,7 @@ class UniverseBrandingTest {
     val defaults = DesignPreferences()
     assertEquals(ThemePalette.UNIVERSE, defaults.palette)
     assertEquals(ThemeMode.DARK, defaults.themeMode)
-    assertEquals("DeviceCare KI · Universe", defaults.palette.displayName)
+    assertEquals("PocketDefend · Universe", defaults.palette.displayName)
   }
 
   @Test fun approvedPaletteContainsSevenNamedColors() {

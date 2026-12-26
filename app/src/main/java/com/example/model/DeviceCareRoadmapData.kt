@@ -333,7 +333,7 @@ object DeviceCareRoadmapData {
         blockingRelease = false,
         sourceDoc = "web/control-center/README.md · GitHub Issue #23",
         description =
-          "Serverseitiges, mandantenisoliertes DeviceCare-KI Control Center fuer eigene Geraete, Drive-Hygiene, SOLO2-Entscheidungen und spaetere Enterprise-Fleet-Ansichten. Ein sicherer SSR/RBAC-Referenzcode existiert; reale IAM-Provider, backendseitige Laufzeit, persistente Datenbank und Cloud-Deployment bleiben NOT_PROVEN.",
+          "Serverseitiges, mandantenisoliertes PocketDefend Control Center fuer eigene Geraete, Drive-Hygiene, SOLO2-Entscheidungen und spaetere Enterprise-Fleet-Ansichten. Ein sicherer SSR/RBAC-Referenzcode existiert; reale IAM-Provider, backendseitige Laufzeit, persistente Datenbank und Cloud-Deployment bleiben NOT_PROVEN.",
         acceptanceCriteria =
           listOf(
             "Authentifizierte private Profil-Ansicht; keine fremden Geraete oder persoenliche Dateien",

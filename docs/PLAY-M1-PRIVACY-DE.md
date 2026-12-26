@@ -1,18 +1,18 @@
-# Datenschutzerklärung – DeviceCare KI
+# Datenschutzerklärung – PocketDefend
 
 > **VORABFASSUNG / NICHT FREIGEGEBEN.** Verantwortlicher, Postadresse, Datenschutzkontakt, Rechtsgrundlage, Support-Aufbewahrung und öffentlich erreichbare HTTPS-URL sind vor einer Store-Veröffentlichung verbindlich zu ergänzen. Wortlaut synchron mit der In-App-Ansicht, vorbehaltlich finaler juristischer Prüfung.
 
-- Produkt: DeviceCare KI
+- Produkt: PocketDefend
 - Fassung: 2026-11-24
 - Öffentliche Datenschutz-URL: **Vor Freigabe nachweisen**
 
 ## 1. Verantwortlicher und Kontakt
 
-DeviceCare KI. Rechtlicher Herausgeber, ladungsfähige Anschrift und Datenschutzkontakt: [VOR FREIGABE EINTRAGEN]. Dies ist eine Vorabfassung, noch nicht für den öffentlichen Store-Vertrieb freigegeben.
+PocketDefend. Rechtlicher Herausgeber, ladungsfähige Anschrift und Datenschutzkontakt: [VOR FREIGABE EINTRAGEN]. Dies ist eine Vorabfassung, noch nicht für den öffentlichen Store-Vertrieb freigegeben.
 
 ## 2. Geltungsbereich
 
-Diese Erklärung gilt für die Android-App DeviceCare KI. Sie beschreibt alle aktuellen lokalen Geräteprüfungen sowie die optional aktivierbaren Cloud-Notizen und die KI-Beratung.
+Diese Erklärung gilt für die Android-App PocketDefend. Sie beschreibt alle aktuellen lokalen Geräteprüfungen sowie die optional aktivierbaren Cloud-Notizen und die KI-Beratung.
 
 ## 3. Lokaler Datenzugriff und Zweck
 

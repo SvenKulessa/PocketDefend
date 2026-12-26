@@ -34,13 +34,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.example.R
-import java.util.Locale
 
 /** Bundled offline privacy notice. Keep in sync with docs/PLAY-M1-PRIVACY-{DE,EN}.md. */
 private data class PrivacySection(val tag: String, val title: String, val body: String)
@@ -51,12 +51,12 @@ private fun privacySections(isGerman: Boolean): List<PrivacySection> =
       PrivacySection(
         "controller",
         "1. Verantwortlicher und Kontakt",
-        "DeviceCare KI. Rechtlicher Herausgeber, ladungsfähige Anschrift und Datenschutzkontakt: [VOR FREIGABE EINTRAGEN]. Dies ist eine Vorabfassung, noch nicht für den öffentlichen Store-Vertrieb freigegeben.",
+        "PocketDefend. Rechtlicher Herausgeber, ladungsfähige Anschrift und Datenschutzkontakt: [VOR FREIGABE EINTRAGEN]. Dies ist eine Vorabfassung, noch nicht für den öffentlichen Store-Vertrieb freigegeben.",
       ),
       PrivacySection(
         "scope",
         "2. Geltungsbereich",
-        "Diese Erklärung gilt für die Android-App DeviceCare KI. Sie beschreibt alle aktuellen lokalen Geräteprüfungen sowie die optional aktivierbaren Cloud-Notizen und die KI-Beratung.",
+        "Diese Erklärung gilt für die Android-App PocketDefend. Sie beschreibt alle aktuellen lokalen Geräteprüfungen sowie die optional aktivierbaren Cloud-Notizen und die KI-Beratung.",
       ),
       PrivacySection(
         "access",
@@ -104,12 +104,12 @@ private fun privacySections(isGerman: Boolean): List<PrivacySection> =
       PrivacySection(
         "controller",
         "1. Controller and contact",
-        "DeviceCare KI. Legal publisher, postal address and privacy contact: [TO BE COMPLETED BEFORE RELEASE]. This is a draft notice not yet approved for public store distribution.",
+        "PocketDefend. Legal publisher, postal address and privacy contact: [TO BE COMPLETED BEFORE RELEASE]. This is a draft notice not yet approved for public store distribution.",
       ),
       PrivacySection(
         "scope",
         "2. Scope",
-        "This notice covers the Android app DeviceCare KI. It describes all current on-device checks as well as the optional Cloud Notes and AI Advisor features.",
+        "This notice covers the Android app PocketDefend. It describes all current on-device checks as well as the optional Cloud Notes and AI Advisor features.",
       ),
       PrivacySection(
         "access",
@@ -161,7 +161,7 @@ fun PrivacyPolicyScreen(
   modifier: Modifier = Modifier,
 ) {
   BackHandler(onBack = onBack)
-  val german = Locale.getDefault().language.equals("de", ignoreCase = true)
+  val german = LocalConfiguration.current.locales[0].language.equals("de", ignoreCase = true)
   val sections = privacySections(german)
 
   Scaffold(

@@ -6,6 +6,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
@@ -148,7 +149,11 @@ class AppDetailsRethinkRulesUiTest {
     val context = ApplicationProvider.getApplicationContext<Context>()
     val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
     rule.onNodeWithTag(sheetList).performScrollToNode(hasTestTag("copy_rethink_rules_button_$pkg"))
-    rule.onNodeWithTag("copy_rethink_rules_button_$pkg").performClick()
+    // Scroll the actual control into view, not only its containing LazyColumn item.
+    rule.onNodeWithTag("copy_rethink_rules_button_$pkg")
+      .performScrollTo()
+      .assertIsDisplayed()
+      .performClick()
     rule.waitForIdle()
 
     val clip = clipboard.primaryClip
@@ -169,7 +174,7 @@ class AppDetailsRethinkRulesUiTest {
 
     // Reset overrides -> restores 4/5 aktiv
     rule.onNodeWithTag(sheetList).performScrollToNode(hasTestTag("app_rethink_reset_$pkg"))
-    rule.onNodeWithTag("app_rethink_reset_$pkg").performClick()
+    rule.onNodeWithTag("app_rethink_reset_$pkg").performScrollTo().assertIsDisplayed().performClick()
     rule.waitForIdle()
     rule.onNodeWithTag(sheetList).performScrollToNode(hasTestTag("app_rethink_rules_section_$pkg"))
     rule.waitForIdle()
