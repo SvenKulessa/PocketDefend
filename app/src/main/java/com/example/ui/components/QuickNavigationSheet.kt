@@ -172,7 +172,7 @@ fun QuickNavigationSheet(
           verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
           Image(
-            painter = painterResource(id = R.drawable.img_devicecare_ki_brand),
+            painter = painterResource(id = R.drawable.pocketdefend_logo),
             contentDescription = stringResource(R.string.brand_logo_description),
             contentScale = ContentScale.Fit,
             modifier = Modifier.widthIn(max = 200.dp).heightIn(min = 36.dp, max = 48.dp),

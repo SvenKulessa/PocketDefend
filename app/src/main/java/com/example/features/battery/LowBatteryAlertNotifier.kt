@@ -109,7 +109,7 @@ class LowBatteryAlertNotifier(private val context: Context) {
         .setStyle(
           NotificationCompat.BigTextStyle()
             .bigText(
-              "Der Akkustand liegt bei $percent % (unter 20 %). Verbinde bei Bedarf ein Ladegerät oder öffne DeviceCare KI für Live-Telemetrie."
+              "Der Akkustand liegt bei $percent % (unter 20 %). Verbinde bei Bedarf ein Ladegerät oder öffne PocketDefend für Live-Telemetrie."
             )
         )
         .setPriority(NotificationCompat.PRIORITY_HIGH)

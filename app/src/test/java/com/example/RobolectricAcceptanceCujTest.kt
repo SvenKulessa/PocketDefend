@@ -31,7 +31,8 @@ class RobolectricAcceptanceCujTest {
     rule.onNodeWithTag("hero_inspection_card").assertExists()
     rule.onNodeWithTag("hardware_inspection").assertDoesNotExist()
 
-    rule.onNodeWithTag("inspection_start_button").performClick()
+    rule.onNodeWithTag("inspection_start_button").performScrollTo().performClick()
+    rule.waitForIdle()
     rule.waitUntil(timeoutMillis = 5_000) {
       runCatching {
           rule

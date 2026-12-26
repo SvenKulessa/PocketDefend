@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">DeviceCare KI</string>
+    <string name="app_name">PocketDefend</string>
     <string name="nav_inspection">Start</string>
     <string name="nav_apps">Apps</string>
     <string name="nav_network">Netzwerk</string>
@@ -12,7 +12,7 @@
     <string name="action_start_inspection">Lokale Prüfung starten</string>
     <string name="action_running_inspection">Prüfung läuft</string>
     <string name="action_scan_app_permissions">Apps &amp; Rechte scannen</string>
-    <string name="hero_badge">DEVICECARE KI · SCHUTZ &amp; ÜBERSICHT</string>
+    <string name="hero_badge">PocketDefend · SCHUTZ &amp; ÜBERSICHT</string>
     <string name="hero_title">Geräteschutz mit klarer Diagnose</string>
     <string name="hero_subtitle">Manuell gestartete Akku-, App-Rechte- und Systemprüfungen. Echte lokale Messwerte statt erfundener Risiko-Scores.</string>
     <string name="empty_search_title">Keine passenden Einträge gefunden</string>
@@ -40,7 +40,7 @@
     <string name="export_apps_scan_first_button">OS-sichtbare Apps lokal einlesen</string>
     <string name="export_apps_chooser_title">App-Liste teilen</string>
     <string name="export_apps_cancel">Abbrechen</string>
-    <string name="brand_logo_description">DeviceCare KI Markenlogo</string>
+    <string name="brand_logo_description">PocketDefend Markenlogo</string>
     <string name="hub_telemetry_title">System-Zustand</string>
     <string name="hub_telemetry_subtitle_idle">Akku, Speicher, RAM &amp; Firewall-Alarme · erst nach manuellem Start</string>
     <string name="hub_telemetry_subtitle_live">Lokale Momentaufnahme · rein im Arbeitsspeicher</string>
