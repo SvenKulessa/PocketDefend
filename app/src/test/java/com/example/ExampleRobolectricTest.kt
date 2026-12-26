@@ -107,6 +107,9 @@ class ExampleRobolectricTest {
 
     composeTestRule.onNodeWithTag("battery_dashboard_screen").assertExists()
     composeTestRule.onNodeWithTag("battery_level_card").assertExists()
+    composeTestRule
+      .onNodeWithTag("battery_dashboard_list")
+      .performScrollToNode(hasTestTag("remaining_time_card"))
     composeTestRule.onNodeWithTag("remaining_time_card").assertExists()
     composeTestRule
       .onNodeWithTag("battery_dashboard_list")
