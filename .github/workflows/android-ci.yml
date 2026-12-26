@@ -68,10 +68,10 @@ jobs:
           distribution: temurin
           java-version: '21'
 
-      - name: Set up Gradle 9.9.1
+      - name: Set up Gradle 9.9.4
         uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
         with:
-          gradle-version: '9.9.1'
+          gradle-version: '9.9.4'
 
       - name: Install Android 37.2 compile SDK, retaining targetSdk 36
         shell: bash
