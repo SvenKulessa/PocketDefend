@@ -8,6 +8,19 @@ plugins {
   alias(libs.plugins.google.services)
 }
 
+val offlineQaEnabled = providers.gradleProperty("pocketdefend.offlineQa")
+  .map { it.toBooleanStrict() }
+  .orElse(false)
+
+if (offlineQaEnabled.get()) {
+  // A QA artifact is intentionally not allowed to include private local provider config.
+  check(!rootProject.file(".env").exists() && !file(".env").exists() &&
+    !file("google-services.json").exists() &&
+    fileTree("src") { include("**/google-services.json", "**/.env") }.isEmpty) {
+    "Offline-QA requires a clean checkout without private provider configuration."
+  }
+}
+
 val playIntegrityEnabled = providers.gradleProperty("devicecare.playIntegrity")
   .map { it.toBooleanStrict() }
   .orElse(false)
@@ -25,6 +38,7 @@ android {
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     buildConfigField("boolean", "USE_PLAY_INTEGRITY", "false")
+    buildConfigField("boolean", "OFFLINE_QA", "false")
   }
 
   // Do not remove or modify these signingConfigs. They are necessary for building, installing,
@@ -59,6 +73,18 @@ android {
       // Do not remove or modify this signingConfig assignment. It is necessary for Android apps in
       // AI Studio.
       signingConfig = signingConfigs.getByName("debugConfig")
+    }
+    // Explicit, isolated internal test variant. Normal debug/release remain unchanged.
+    if (offlineQaEnabled.get()) {
+      create("qa") {
+        initWith(getByName("debug"))
+        applicationIdSuffix = ".qa"
+        versionNameSuffix = "-qa"
+        matchingFallbacks += listOf("debug")
+        buildConfigField("boolean", "OFFLINE_QA", "true")
+        buildConfigField("boolean", "USE_PLAY_INTEGRITY", "false")
+        signingConfig = signingConfigs.getByName("debugConfig")
+      }
     }
   }
   compileOptions {

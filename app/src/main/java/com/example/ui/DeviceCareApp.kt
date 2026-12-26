@@ -59,6 +59,7 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import com.example.BuildConfig
 import com.example.R
 import com.example.ai.AiAdvisorViewModel
 import com.example.ui.components.QuickNavigationSheet
@@ -417,11 +418,15 @@ fun DeviceCareApp(
                     onSendPrompt = { prompt ->
                       performHaptic()
                       pulsePlanet(UniverseDiagnosticCategory.AI_ADVISOR)
-                      aiAdvisorViewModel.sendPrompt(
-                        rawPrompt = prompt,
-                        batterySnapshot = uiState.batterySnapshot,
-                        appsScanResult = uiState.installedAppsScanResult,
-                      )
+                      if (BuildConfig.OFFLINE_QA) {
+                        showMessage("Offline-QA: KI-Dienste deaktiviert.")
+                      } else {
+                        aiAdvisorViewModel.sendPrompt(
+                          rawPrompt = prompt,
+                          batterySnapshot = uiState.batterySnapshot,
+                          appsScanResult = uiState.installedAppsScanResult,
+                        )
+                      }
                     },
                     onToggleContext = {
                       performHaptic()
@@ -463,10 +468,14 @@ fun DeviceCareApp(
                     onAnalyzePostureWithGemini = { summaryReport ->
                       performHaptic()
                       pulsePlanet(UniverseDiagnosticCategory.AI_ADVISOR)
-                      aiAdvisorViewModel.generatePostureNextSteps(
-                        summaryReport = summaryReport,
-                        batterySnapshot = uiState.batterySnapshot,
-                      )
+                      if (BuildConfig.OFFLINE_QA) {
+                        showMessage("Offline-QA: KI-Dienste deaktiviert.")
+                      } else {
+                        aiAdvisorViewModel.generatePostureNextSteps(
+                          summaryReport = summaryReport,
+                          batterySnapshot = uiState.batterySnapshot,
+                        )
+                      }
                     },
                     onClearPostureNextSteps = {
                       performHaptic()
@@ -511,7 +520,11 @@ fun DeviceCareApp(
                     onAnalyzePrivacy = {
                       performHaptic()
                       pulsePlanet(UniverseDiagnosticCategory.AI_ADVISOR)
-                      aiAdvisorViewModel.analyzePermissionsPrivacy(uiState.installedAppsScanResult)
+                      if (BuildConfig.OFFLINE_QA) {
+                        showMessage("Offline-QA: KI-Dienste deaktiviert.")
+                      } else {
+                        aiAdvisorViewModel.analyzePermissionsPrivacy(uiState.installedAppsScanResult)
+                      }
                     },
                     onClearPrivacyAnalysis = {
                       performHaptic()
