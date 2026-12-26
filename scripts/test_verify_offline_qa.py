@@ -11,6 +11,50 @@ BASE = '<manifest xmlns:android="http://schemas.android.com/apk/res/android" pac
 class QAIsolation(unittest.TestCase):
     def test_isolated(self):
         self.assertEqual(mod.verify_manifest(BASE)["status"], "PASS")
+    def test_qa2_isolated_and_not_original_qa(self):
+        qa2 = BASE.replace("vktmrx.qa", "vktmrx.qa2")
+        self.assertEqual(mod.verify_manifest(qa2, mod.QA2_PACKAGE)["package"], mod.QA2_PACKAGE)
+        with self.assertRaisesRegex(ValueError, "QA_PACKAGE_MISMATCH"):
+            mod.verify_manifest(qa2)
+        with self.assertRaisesRegex(ValueError, "QA_PACKAGE_MISMATCH"):
+            mod.verify_manifest(BASE, mod.QA2_PACKAGE)
+    def test_qa3_exact_scope(self):
+        qa3 = BASE.replace("vktmrx.qa", "vktmrx.qa3")
+        self.assertEqual(mod.verify_manifest(qa3, mod.QA3_PACKAGE)["package"], mod.QA3_PACKAGE)
+        for variant in (mod.PACKAGE, mod.QA2_PACKAGE):
+            with self.assertRaisesRegex(ValueError, "QA_PACKAGE_MISMATCH"):
+                mod.verify_manifest(qa3, variant)
+        for original in (BASE, BASE.replace("vktmrx.qa", "vktmrx.qa2")):
+            with self.assertRaisesRegex(ValueError, "QA_PACKAGE_MISMATCH"):
+                mod.verify_manifest(original, mod.QA3_PACKAGE)
+    def test_qa3_provider_wrong_package(self):
+        qa3 = BASE.replace('vktmrx.qa"', 'vktmrx.qa3"', 1)
+        with self.assertRaisesRegex(ValueError, "QA_FILE_PROVIDER_BOUNDARY"):
+            mod.verify_manifest(qa3, mod.QA3_PACKAGE)
+    def test_qa3_safety_rejections(self):
+        qa3 = BASE.replace("vktmrx.qa", "vktmrx.qa3")
+        for raw, error in (
+            (qa3.replace("<application", '<uses-permission android:name="android.permission.INTERNET"/><application', 1), "QA_INTERNET_PERMISSION"),
+            (qa3.replace('allowBackup="false"', 'allowBackup="true"'), "QA_BACKUP_NOT_DISABLED"),
+            (qa3.replace("</application>", '<provider android:name="com.google.firebase.provider.FirebaseInitProvider"/></application>'), "QA_FIREBASE_AUTO_INIT"),
+            (qa3.replace("</application>", '<service android:name=".V" android:permission="android.permission.BIND_VPN_SERVICE"/></application>'), "QA_VPN_SERVICE"),
+        ):
+            with self.assertRaisesRegex(ValueError, error):
+                mod.verify_manifest(raw, mod.QA3_PACKAGE)
+    def test_qa2_provider_wrong_package(self):
+        qa2 = BASE.replace('vktmrx.qa"', 'vktmrx.qa2"', 1)
+        with self.assertRaisesRegex(ValueError, "QA_FILE_PROVIDER_BOUNDARY"):
+            mod.verify_manifest(qa2, mod.QA2_PACKAGE)
+    def test_unsupported_variant(self):
+        with self.assertRaisesRegex(ValueError, "QA_VARIANT_NOT_ALLOWED"):
+            mod.verify_manifest(BASE, "com.aistudio.formwerk.vktmrx")
+    def test_vpn_rejected(self):
+        for service in (
+            '<service android:name=".V" android:permission="android.permission.BIND_VPN_SERVICE"/>',
+            '<service android:name=".V"><intent-filter><action android:name="android.net.VpnService"/></intent-filter></service>',
+        ):
+            with self.assertRaisesRegex(ValueError, "QA_VPN_SERVICE"):
+                mod.verify_manifest(BASE.replace("</application>", service + "</application>"))
     def test_production_id(self):
         with self.assertRaisesRegex(ValueError, "QA_PACKAGE_MISMATCH"):
             mod.verify_manifest(BASE.replace('vktmrx.qa"', 'vktmrx"', 1))
