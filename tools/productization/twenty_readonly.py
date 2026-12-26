@@ -12,7 +12,7 @@ from urllib.parse import urlencode, urlsplit
 from urllib.request import Request, build_opener, HTTPRedirectHandler
 from urllib.error import URLError, HTTPError
 
-from export_public_product_candidate import build_public_candidate
+from export_public_product_candidate import build_public_candidate, decode_unique_json, read_bounded_input
 
 PRODUCT_RE = re.compile(r"[a-z0-9][a-z0-9-]{2,79}\Z")
 SHA_RE = re.compile(r"[a-f0-9]{64}\Z")
@@ -96,7 +96,7 @@ def _read_http_get(url: str, token: str) -> dict:
     if len(payload) > MAX_BYTES:
         raise TwentyReadbackError("TWENTY_READBACK_TOO_LARGE")
     try:
-        result = json.loads(payload)
+        result = decode_unique_json(payload, max_bytes=MAX_BYTES)
     except (UnicodeDecodeError, ValueError):
         raise TwentyReadbackError("TWENTY_READBACK_INVALID_JSON") from None
     if not isinstance(result, dict):
@@ -106,7 +106,7 @@ def _read_http_get(url: str, token: str) -> dict:
 def read_product(candidate: dict, *, base_url: str, token: str, transport=None) -> dict:
     candidate = candidate_from_reviewed(candidate)
     origin = validate_instance_url(base_url)
-    if not isinstance(token, str) or not 10 <= len(token) <= 4096:
+    if not isinstance(token, str) or not re.fullmatch(r"[!-~]{10,4096}", token):
         raise TwentyReadbackError("TWENTY_TOKEN_NOT_CONFIGURED")
     key = "DEVICE_CARE_KI:" + candidate["productId"]
     params = urlencode({
@@ -116,8 +116,10 @@ def read_product(candidate: dict, *, base_url: str, token: str, transport=None) 
     })
     endpoint = origin + "/rest/products?" + params
     raw = (transport or _read_http_get)(endpoint, token)
+    if not isinstance(raw, dict) or raw.get("errors") not in (None, []):
+        raise TwentyReadbackError("TWENTY_READBACK_SHAPE_INVALID")
     data, info = raw.get("data"), raw.get("pageInfo")
-    if not isinstance(data, dict) or not isinstance(info, dict) or info.get("hasNextPage") is not False:
+    if not isinstance(data, dict) or set(data) != {"products"} or not isinstance(info, dict) or info.get("hasNextPage") is not False:
         raise TwentyReadbackError("TWENTY_READBACK_PAGINATION_NOT_PROVEN")
     rows = data.get("products")
     if not isinstance(rows, list) or len(rows) > 2:
@@ -132,7 +134,9 @@ def read_product(candidate: dict, *, base_url: str, token: str, transport=None) 
             "contentLinkStatus": "HOLD", "deviceState": "NOT_PROVEN",
         }
     row = rows[0]
-    if not isinstance(row, dict) or not isinstance(row.get("id"), str) or not UUID_RE.fullmatch(row["id"]):
+    if not isinstance(row, dict) or set(row) != {"id", "name", "externalKey", "sourceSha256"}:
+        raise TwentyReadbackError("TWENTY_READBACK_PROJECTION_INVALID")
+    if not isinstance(row.get("id"), str) or not UUID_RE.fullmatch(row["id"]):
         raise TwentyReadbackError("TWENTY_RECORD_ID_INVALID")
     if row.get("externalKey") != key or row.get("name") != candidate["productName"]:
         raise TwentyReadbackError("TWENTY_PRODUCT_IDENTITY_MISMATCH")
@@ -157,7 +161,7 @@ def main() -> None:
     ap.add_argument("--input", type=Path, required=True)
     opts = ap.parse_args()
     try:
-        raw = json.loads(opts.input.read_text(encoding="utf-8"))
+        raw = decode_unique_json(read_bounded_input(opts.input))
         result = read_product(
             raw, base_url="https://api.twenty.com",
             token=os.getenv("TWENTY_READONLY_API_KEY", ""),

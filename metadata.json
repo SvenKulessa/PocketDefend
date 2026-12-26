@@ -1,6 +1,6 @@
 {
-  "name": "AI-DeviceCare",
-  "description": "Datenschutzorientierte Android-Gerätepflege, M1 Akku- & Berechtigungsprüfung, Qualitäts- & Bewertungs-Pipelines sowie vollständige M0-M5 Roadmap.",
+  "name": "PocketDefend",
+  "description": "Datenschutzorientierte Android-Gerätepflege mit lokaler Akku-, Speicher- und App-Berechtigungsprüfung, Firewall-Empfehlungen und optionalem KI-Berater.",
   "requestFramePermissions": [],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
 }

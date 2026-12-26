@@ -8,9 +8,26 @@ plugins {
   alias(libs.plugins.google.services)
 }
 
+val offlineQaEnabled = providers.gradleProperty("pocketdefend.offlineQa")
+  .map { it.toBooleanStrict() }
+  .orElse(false)
+
+if (offlineQaEnabled.get()) {
+  // A QA artifact is intentionally not allowed to include private local provider config.
+  check(!rootProject.file(".env").exists() && !file(".env").exists() &&
+    !file("google-services.json").exists() &&
+    fileTree("src") { include("**/google-services.json", "**/.env") }.isEmpty) {
+    "Offline-QA requires a clean checkout without private provider configuration."
+  }
+}
+
+val playIntegrityEnabled = providers.gradleProperty("devicecare.playIntegrity")
+  .map { it.toBooleanStrict() }
+  .orElse(false)
+
 android {
   namespace = "com.example"
-  compileSdk { version = release(36) { minorApiLevel = 1 } }
+  compileSdk { version = release(37) { minorApiLevel = 2 } }
 
   defaultConfig {
     applicationId = "com.aistudio.formwerk.vktmrx"
@@ -20,6 +37,8 @@ android {
     versionName = "1.0"
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+    buildConfigField("boolean", "USE_PLAY_INTEGRITY", "false")
+    buildConfigField("boolean", "OFFLINE_QA", "false")
   }
 
   // Do not remove or modify these signingConfigs. They are necessary for building, installing,
@@ -42,6 +61,7 @@ android {
 
   buildTypes {
     release {
+      buildConfigField("boolean", "USE_PLAY_INTEGRITY", playIntegrityEnabled.get().toString())
       isCrunchPngs = false
       isMinifyEnabled = false
       proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
@@ -53,6 +73,18 @@ android {
       // Do not remove or modify this signingConfig assignment. It is necessary for Android apps in
       // AI Studio.
       signingConfig = signingConfigs.getByName("debugConfig")
+    }
+    // Explicit, isolated internal test variant. Normal debug/release remain unchanged.
+    if (offlineQaEnabled.get()) {
+      create("qa") {
+        initWith(getByName("debug"))
+        applicationIdSuffix = ".qa"
+        versionNameSuffix = "-qa"
+        matchingFallbacks += listOf("debug")
+        buildConfigField("boolean", "OFFLINE_QA", "true")
+        buildConfigField("boolean", "USE_PLAY_INTEGRITY", "false")
+        signingConfig = signingConfigs.getByName("debugConfig")
+      }
     }
   }
   compileOptions {
@@ -83,6 +115,13 @@ googleServices { missingGoogleServicesStrategy = MissingGoogleServicesStrategy.W
 // Some unused dependencies are commented out below instead of being removed.
 // This makes it easy to add them back in the future if needed.
 dependencies {
+  // Do not add Guava directly to the app. Only constrain the existing transitive runtime use.
+  // CI verifies the final resolved graph and blocks on CVE-2026-102554.
+  constraints {
+    implementation("com.google.guava:guava:33.8.0-android") {
+      because("CVE-2026-102554: exclude vulnerable transitive Guava from Android runtime")
+    }
+  }
   implementation(platform(libs.androidx.compose.bom))
   implementation(platform(libs.firebase.bom))
   // implementation(libs.accompanist.permissions)
@@ -114,6 +153,7 @@ dependencies {
   implementation(libs.androidx.credentials.play.services)
   implementation(libs.googleid)
   implementation(libs.firebase.appcheck.recaptcha)
+  implementation(libs.firebase.appcheck.playintegrity)
   implementation(libs.firebase.appcheck.debug)
   implementation(libs.kotlinx.coroutines.android)
   implementation(libs.kotlinx.coroutines.core)

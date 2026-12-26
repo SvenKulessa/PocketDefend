@@ -1,7 +1,9 @@
 """Privacy and contract negative tests; no Android or network access."""
 import json
 import unittest
-from export_public_product_candidate import build_public_candidate
+import tempfile
+from pathlib import Path
+from export_public_product_candidate import build_public_candidate, read_bounded_input
 
 
 def sample():
@@ -55,6 +57,42 @@ class ProductCandidateTests(unittest.TestCase):
         result = export(sample())
         self.assertIsNone(result["economics"]["priceEurCents"])
         self.assertIsNone(result["economics"]["variableCostEurCents"])
+
+    def test_duplicate_json_keys_and_nonstandard_numbers_are_rejected(self):
+        for raw in (
+            json.dumps(sample())[:-1] + ', "productId": "other-product"}',
+            json.dumps({**sample(), "economics": {"priceEurCents": 10}}).replace('"priceEurCents": 10', '"priceEurCents": 10, "priceEurCents": 20'),
+        ):
+            with self.subTest(raw=raw), self.assertRaises(ValueError):
+                build_public_candidate(raw.encode())
+        with self.assertRaises(ValueError):
+            build_public_candidate((json.dumps(sample())[:-1] + ', "economics": {"priceEurCents": NaN}}').encode())
+
+    def test_bounded_input_and_safe_integer_cents(self):
+        with self.assertRaises(ValueError):
+            build_public_candidate(b' ' * 65537 + json.dumps(sample()).encode())
+        bad = {**sample(), "economics": {"priceEurCents": 2**53}}
+        with self.assertRaises(ValueError):
+            export(bad)
+        self.assertEqual(export({**sample(), "economics": {"priceEurCents": 2**53 - 1}})["economics"]["priceEurCents"], 2**53 - 1)
+
+    def test_local_input_is_bounded_regular_file(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            directory = Path(tmp)
+            valid = directory / "approved.json"
+            raw = json.dumps(sample()).encode()
+            valid.write_bytes(raw)
+            self.assertEqual(read_bounded_input(valid), raw)
+            oversized = directory / "too-big.json"
+            oversized.write_bytes(b" " * 65537)
+            with self.assertRaises(ValueError):
+                read_bounded_input(oversized)
+            with self.assertRaises((ValueError, OSError)):
+                read_bounded_input(directory)
+            alias = directory / "alias.json"
+            alias.symlink_to(valid)
+            with self.assertRaises(ValueError):
+                read_bounded_input(alias)
 
 
 if __name__ == "__main__":

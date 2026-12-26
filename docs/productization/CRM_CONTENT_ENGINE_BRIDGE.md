@@ -1,6 +1,6 @@
-# Device-Care-KI | CRM & Content Engine Bridge (DRAFT)
+# PocketDefend | CRM & Content Engine Bridge (DRAFT)
 
-Stand: 2026-11-22. Owner scope: Device-Care-KI. Local repository AGENTS.md is authoritative. Cross-project marketing *metadata* handoff explicitly requested by owner, without provider or authority sharing.
+Historischer Stand: 2026-11-22; Quell-Review 2026-12-26. Owner scope: Device-Care-KI. Local repository AGENTS.md is authoritative. Cross-project marketing *metadata* handoff explicitly requested by owner, without provider or authority sharing.
 
 ## Operational slice
 
@@ -21,7 +21,7 @@ python3 -m unittest discover -s tools/productization -p 'test_*.py'
 python3 tools/productization/export_public_product_candidate.py --input /path/to/reviewed-product.json --output /path/to/DEVICECARE_PRODUCT_SALES_CANDIDATE_v1.json
 ~~~
 
-The file is exclusive-created with mode 0600, no overwrite or silent directory creation. Inspect/redact the output before separately transferring to Drive.
+The file is exclusive-created with mode 0600, no overwrite or silent directory creation. Inputs are explicit bounded regular files (64 KiB); ambiguous duplicate JSON keys, nonstandard JSON numbers and cents outside the JavaScript safe integer range are rejected. Inspect/redact the output before separately transferring to Drive.
 
 ## CRM field plan
 
@@ -61,3 +61,9 @@ Official Twenty reference: https://docs.twenty.com/developers/extend/api ; https
 The owner has reported creating an online Twenty workspace and API key, but they have not been independently read back. The first live Twenty readback remains `NOT_PROVEN` until the custom Products object/API fields and read-only role have been confirmed with a real provider response. Local tests are synthetic. Existing Android CI already runs all `tools/productization/test_*.py` via the existing test step; no new required CI gate. Rollback: revert this scoped feature branch; no CRM/device state changed.
 
 Cloud endpoint source: https://docs.twenty.com/developers/extend/api (Cloud base URL https://api.twenty.com/; Bearer authentication; role-scoped API keys; tenant-specific API schemas). Until a dedicated Products-read role is proven, existing API-key privilege is NOT_PROVEN and must not be treated as read-only. A workspace API key is not a production/commercial launch approval.
+
+## Current reconciliation — 2026-12-26
+
+PocketDefend is the current display brand; `DEVICE_CARE_KI` and existing contract names are historical technical identifiers and remain unchanged. The local exporter stays owner-reviewed public metadata only, not a credential/PII detector or an authority to transfer files. This PR adds an offline test step to the existing Android verification job without replacing any existing Main gate. Readback rejects extra record fields, extra data collections, malformed bearer header values and error/ambiguous response envelopes, even if the minimal product identity happens to match.
+
+The [official Twenty API documentation](https://docs.twenty.com/developers/extend/api) was reviewed on 2026-12-26: generated schema is workspace-specific; Cloud uses the pinned official host, REST fields/depth and bounded pagination. The [role documentation](https://docs.twenty.com/de/user-guide/permissions-access/capabilities/permissions) confirms the need to assign and independently verify a least-privilege API-key role. These public docs do not prove this owner's workspace, provider plan, exact custom schema/filters, role, billing, or API response. No new workspace, API key, provider call, live activation or cross-project credential/action has been performed. Actual first GET needs independent role and schema readback and separate owner-approved execution. Code tests are synthetic and never send a real key.

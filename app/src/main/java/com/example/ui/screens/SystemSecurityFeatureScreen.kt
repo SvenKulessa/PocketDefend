@@ -37,7 +37,13 @@ fun SystemSecurityFeatureScreen(onBack: () -> Unit) {
       SettingsLaunchResult.UNAVAILABLE -> "Einstellungen nicht verfügbar. $fallback"
     }
 
+  var showDevGuard by remember { mutableStateOf(false) }
+  if (showDevGuard) {
+    MobileDevGuardScreen(onBack = { showDevGuard = false })
+    return
+  }
   SystemSecurityWorkflowScreen(
+    onOpenDevGuard = { if (!busy) showDevGuard = true },
     busy = busy,
     evidenceLines = evidence,
     settingsMessage = message,
@@ -56,7 +62,7 @@ fun SystemSecurityFeatureScreen(onBack: () -> Unit) {
           } catch (cancelled: CancellationException) {
             throw cancelled
           } catch (_: RuntimeException) {
-            evidence = listOf("Geräteabfrage fehlgeschlagen: NOT_PROVEN. Keine Daten gespeichert.")
+            evidence = listOf("Geräteabfrage fehlgeschlagen. Keine Daten gespeichert.")
           } finally {
             busy = false
           }

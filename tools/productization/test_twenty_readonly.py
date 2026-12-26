@@ -94,6 +94,24 @@ class TwentyReadonlyTests(unittest.TestCase):
         self.assertEqual(first["readbackProjectionSha256"], second["readbackProjectionSha256"])
         self.assertEqual(first["sourceSha256"], self.candidate["sourceSha256"])
         self.assertEqual(first["deviceState"], "NOT_PROVEN")
+    def test_unexpected_record_fields_and_error_envelopes_fail_closed(self):
+        for payload in (
+            {"data": {"products": [{**self.row, "email": "synthetic@example.test"}]}, "pageInfo": {"hasNextPage": False}},
+            {"data": {"products": [self.row], "people": []}, "pageInfo": {"hasNextPage": False}},
+            {"data": {"products": [self.row]}, "pageInfo": {"hasNextPage": False}, "errors": [{"message": "synthetic-error"}]},
+            ["invalid response"],
+        ):
+            with self.subTest(payload=payload), self.assertRaises(TwentyReadbackError):
+                self.read(payload)
+
+    def test_malformed_header_never_calls_transport(self):
+        for token in ("synthetic\ninvalid-header", "synthetic token", "synthetic\x00invalid"):
+            calls = []
+            with self.subTest(token=token), self.assertRaises(TwentyReadbackError):
+                read_product(self.candidate, base_url="https://api.twenty.com", token=token,
+                             transport=lambda *args: calls.append(args))
+            self.assertEqual(calls, [])
+
 
 if __name__ == "__main__":
     unittest.main()

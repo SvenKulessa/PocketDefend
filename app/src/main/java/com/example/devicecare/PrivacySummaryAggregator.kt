@@ -13,7 +13,7 @@ enum class PrivacyPostureTier(
 ) {
   UNASSESSED(
     title = "Prüfung ausstehend",
-    badge = "NOT_PROVEN",
+    badge = "AUSSTEHEND",
     description =
       "Starte den lokalen Komplett-Check, um App-Berechtigungen und System-Metadaten in dieser Sitzung auszuwerten.",
   ),
@@ -33,7 +33,7 @@ enum class PrivacyPostureTier(
     title = "Lokale Basis geprüft",
     badge = "LOKAL OK",
     description =
-      "Keine lokalen Alters- oder Mehrfachsensor-Warnungen gefunden. Externe Dienste (Play Protect, OEM-OTA) bleiben NOT_PROVEN.",
+      "Keine lokalen Alters- oder Mehrfachsensor-Warnungen gefunden. Externe Dienste (Play Protect, Hersteller-Updates) sind lokal nicht bestätigt.",
   ),
 }
 
@@ -125,9 +125,14 @@ object PrivacySummaryAggregator {
   ): PrivacySummaryReport {
     val validAppsScan = appsScanResult?.takeIf { it.errorMessage == null }
     val validInspection = inspectionResult?.takeIf { it.errorMessage == null }
+    // Only the on-device collector may contribute to local security readiness.
+    // An imported or synthetic snapshot must remain NOT_PROVEN.
+    val validSecuritySnapshot = securitySnapshot?.takeIf {
+      it.origin == SystemSnapshotOrigin.LOCAL_SYSTEM_API && it.collectedAtMillis >= 0L
+    }
 
     val hasPermissionScan = validAppsScan != null
-    val hasSecurityCheck = securitySnapshot != null
+    val hasSecurityCheck = validSecuritySnapshot != null
     val hasInspectionRun = validInspection != null
 
     val completedCount =
@@ -182,8 +187,8 @@ object PrivacySummaryAggregator {
       )
 
     val patchSignal =
-      if (securitySnapshot != null) {
-        PatchAgePolicy.classify(securitySnapshot.securityPatch, securitySnapshot.collectedAtMillis)
+      if (validSecuritySnapshot != null) {
+        PatchAgePolicy.classify(validSecuritySnapshot.securityPatch, validSecuritySnapshot.collectedAtMillis)
       } else {
         PatchAgeSignal.NOT_PROVEN
       }
@@ -197,7 +202,7 @@ object PrivacySummaryAggregator {
         multiCriticalApps = multiCriticalApps,
         phoneSmsCount = phoneSmsCount,
         contactsCount = contactsCount,
-        securitySnapshot = securitySnapshot,
+        securitySnapshot = validSecuritySnapshot,
         patchSignal = patchSignal,
         hasInspectionRun = hasInspectionRun,
         aiReport = aiReport,
@@ -209,7 +214,7 @@ object PrivacySummaryAggregator {
         hasSecurityCheck = hasSecurityCheck,
         patchSignal = patchSignal,
         multiCriticalCount = multiCriticalApps.size,
-        securitySnapshot = securitySnapshot,
+        securitySnapshot = validSecuritySnapshot,
       )
 
     return PrivacySummaryReport(
@@ -227,13 +232,13 @@ object PrivacySummaryAggregator {
       multiCriticalApps = multiCriticalApps,
       sensorMetrics = sensorMetrics,
       androidReleaseLabel =
-        securitySnapshot?.let { "Android ${it.androidRelease} (API ${it.apiLevel})" },
-      securityPatch = securitySnapshot?.securityPatch,
+        validSecuritySnapshot?.let { "Android ${it.androidRelease} (API ${it.apiLevel})" },
+      securityPatch = validSecuritySnapshot?.securityPatch,
       patchAgeSignal = patchSignal,
-      playServicesVersion = securitySnapshot?.playServicesVersion,
-      playStoreVersion = securitySnapshot?.playStoreVersion,
-      webViewVersion = securitySnapshot?.webViewVersion,
-      webViewProvider = securitySnapshot?.webViewProvider,
+      playServicesVersion = validSecuritySnapshot?.playServicesVersion,
+      playStoreVersion = validSecuritySnapshot?.playStoreVersion,
+      webViewVersion = validSecuritySnapshot?.webViewVersion,
+      webViewProvider = validSecuritySnapshot?.webViewProvider,
       aiPrivacyReport = aiReport,
       adviceItems = adviceItems,
     )
@@ -375,7 +380,7 @@ object PrivacySummaryAggregator {
           id = "verify_google_components",
           title = "Google Play-Dienste & WebView-Provider kontrollieren",
           detail =
-            "Mindestens eine Google-Systemkomponente war lokal nicht auslesbar (NOT_PROVEN). Prüfe den Status direkt im System- & Google-Check.",
+            "Mindestens eine Google-Systemkomponente war lokal nicht auslesbar. Prüfe den Status direkt im System- & Google-Check.",
           categoryLabel = "SYSTEMKOMPONENTEN",
           priority = AdvicePriority.MEDIUM,
           actionLabel = "System-Check öffnen",
@@ -388,8 +393,8 @@ object PrivacySummaryAggregator {
         id = "manual_play_protect",
         title = "Play Protect & Zertifizierung manuell bestätigen",
         detail =
-          "Android bietet öffentlichen Apps keinen verlässlichen Lesezugriff auf den Play-Protect-Scanstatus (NOT_PROVEN). Starte im Play Store unter Profil → Play Protect einen manuellen Scan.",
-        categoryLabel = "MANUELL · NOT_PROVEN",
+          "Android bietet anderen Apps keinen verlässlichen Lesezugriff auf den Play-Protect-Scanstatus. Starte im Play Store unter Profil → Play Protect einen manuellen Scan.",
+        categoryLabel = "MANUELL · NICHT BESTÄTIGT",
         priority = AdvicePriority.INFO,
         actionLabel = "Play Store öffnen",
         action = PrivacyAdviceAction.OpenPlayProtectInStore,
@@ -401,7 +406,7 @@ object PrivacySummaryAggregator {
           id = "optional_ai_review",
           title = "Optionale KI-Datenschutzberatung nutzen",
           detail =
-            "Für maßgeschneiderte Handlungstipps ohne Paketnamen-Upload kannst du den lokalen Scan optional mit dem Gemini KI-Berater auswerten.",
+            "Für maßgeschneiderte Handlungstipps ohne Paketnamen-Upload kannst du den lokalen Scan optional mit dem KI-Berater auswerten.",
           categoryLabel = "KI-BERATER (OPT-IN)",
           priority = AdvicePriority.INFO,
           actionLabel = "KI-Berater öffnen",

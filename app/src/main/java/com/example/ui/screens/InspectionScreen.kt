@@ -33,7 +33,9 @@ import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.BatteryChargingFull
 import androidx.compose.material.icons.filled.CloudQueue
 import androidx.compose.material.icons.filled.DarkMode
+import androidx.compose.material.icons.filled.Dns
 import androidx.compose.material.icons.filled.LightMode
+import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Security
 import androidx.compose.material.icons.filled.Settings
@@ -54,6 +56,8 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
@@ -71,13 +75,26 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.R
 import com.example.core.evidence.ObservationStatus
+import com.example.devicecare.DiagnosticClipboardFormatter
 import com.example.devicecare.InspectionResult
 import com.example.devicecare.ObservationDisplayRow
+import com.example.devicecare.OwnAppInstallIdentity
 import com.example.devicecare.SettingsLaunchResult
+import com.example.devicecare.StorageCacheItem
 import com.example.devicecare.openDeviceSettings
 import com.example.devicecare.ownAppSettings
+import com.example.devicecare.readOwnAppInstallIdentity
+import com.example.features.battery.BatteryTrendRecorder
 import com.example.ui.DeviceCareUiState
+import com.example.ui.components.BatteryHealthTrendChartCard
+import com.example.ui.components.InteractiveDiagnosticMatrixCard
+import com.example.ui.components.InteractiveUniverseOrbitCard
 import com.example.ui.components.MetricRingCard
+import com.example.ui.components.NativeCopyActionButton
+import com.example.ui.components.SelectableDiagnosticContent
+import com.example.ui.components.StorageCacheAnalysisCard
+import com.example.ui.components.SystemHealthDashboardHub
+import com.example.ui.components.UniverseDiagnosticCategory
 import com.example.ui.theme.MonoTokenTextStyle
 import com.example.ui.theme.ThemeMode
 
@@ -93,8 +110,20 @@ fun InspectionScreen(
   onOpenSystemSecurity: () -> Unit,
   onOpenPrivacySummary: () -> Unit,
   onOpenAppPermissions: () -> Unit,
-  onOpenRoadmap: () -> Unit,
+  @Suppress("UNUSED_PARAMETER") onOpenRoadmap: () -> Unit = {},
+  onOpenPrivacyPolicy: () -> Unit = {},
   modifier: Modifier = Modifier,
+  onOpenRethinkGuide: () -> Unit = {},
+  onOpenQuickNav: () -> Unit = {},
+  selectedUniverseCategory: UniverseDiagnosticCategory = UniverseDiagnosticCategory.SYSTEM_HEALTH,
+  planetPulseNonce: Int = 0,
+  onSelectUniverseCategory: (UniverseDiagnosticCategory) -> Unit = {},
+  onPlanetTap: () -> Unit = {},
+  onTriggerUniverseAction: (UniverseDiagnosticCategory) -> Unit = {},
+  onRunAppScan: (() -> Unit)? = null,
+  onRefreshBatteryTrend: (() -> Unit)? = null,
+  onScanStorageCaches: () -> Unit = {},
+  onClearStorageCacheItem: (StorageCacheItem) -> Unit = {},
 ) {
   val context = LocalContext.current
   val compact = uiState.preferences.compactDensity
@@ -123,9 +152,10 @@ fun InspectionScreen(
       item {
         Column(modifier = Modifier.fillMaxWidth().widthIn(max = 860.dp)) {
           InspectionHeader(
-            enterprisePreview = uiState.enterprisePreviewMode,
             themeMode = uiState.preferences.themeMode,
             onCycleThemeMode = onCycleThemeMode,
+            onOpenPrivacyPolicy = onOpenPrivacyPolicy,
+            onOpenQuickNav = onOpenQuickNav,
           )
         }
       }
@@ -133,7 +163,6 @@ fun InspectionScreen(
       item {
         Box(modifier = Modifier.fillMaxWidth().widthIn(max = 860.dp)) {
           HeroInspectionCard(
-            enterprisePreview = uiState.enterprisePreviewMode,
             inspectionInProgress = uiState.inspectionInProgress,
             onStartInspection = onStartInspection,
             onOpenBatteryMonitor = onOpenBatteryMonitor,
@@ -141,110 +170,139 @@ fun InspectionScreen(
             onOpenCloudSync = onOpenCloudSync,
             onOpenSystemSecurity = onOpenSystemSecurity,
             onOpenPrivacySummary = onOpenPrivacySummary,
-            onOpenRoadmap = onOpenRoadmap,
+            onOpenRethinkGuide = onOpenRethinkGuide,
             compact = compact,
           )
         }
       }
 
-      if (uiState.enterprisePreviewMode) {
-        item {
-          Box(modifier = Modifier.fillMaxWidth().widthIn(max = 860.dp)) {
-            EnterprisePrototypeNoticeCard(onOpenRoadmap = onOpenRoadmap)
-          }
-        }
-      } else {
-        // Live inspection results (only after explicit button tap; never persisted)
-        item {
-          Box(
-            modifier =
-              Modifier.fillMaxWidth()
-                .widthIn(max = 860.dp)
-                .testTag("inspection_results")
-                .semantics { liveRegion = LiveRegionMode.Polite }
-          ) {
-            val result = uiState.inspectionResult
-            AnimatedVisibility(
-              visible = result != null,
-              enter = fadeIn(),
-              exit = fadeOut(),
-            ) {
-              if (result != null) {
-                InspectionResultSection(
-                  result = result,
-                  isStale = uiState.isInspectionStale,
-                  isWide = isWide,
-                  settingsMessage = uiState.settingsMessage,
-                  onOpenBatterySettings = {
-                    launchSettings(
-                      Intent(Settings.ACTION_BATTERY_SAVER_SETTINGS),
-                      "Suche in den Einstellungen nach Energiesparmodus.",
-                    )
-                  },
-                  onOpenAppSettings = {
-                    launchSettings(
-                      ownAppSettings(context.packageName),
-                      "Öffne in den Einstellungen Apps → AI-DeviceCare.",
-                    )
-                  },
-                )
-              }
-            }
-          }
-        }
-      }
-
-      // Quality & Scoring Pipeline Truth Cards (always visible per DeviceCareHome contract)
       item {
         Box(modifier = Modifier.fillMaxWidth().widthIn(max = 860.dp)) {
-          if (isWide) {
-            Row(
-              modifier = Modifier.fillMaxWidth(),
-              horizontalArrangement = Arrangement.spacedBy(14.dp),
-            ) {
-              PipelineTruthCard(
-                title = "Quality pipeline",
-                badge = "NOT_PROVEN",
-                body =
-                  "Build-Evidenz ist NOT_PROVEN, bis dieses Artefakt exakt an einen geprüften Commit-SHA gebunden wurde.",
-                modifier = Modifier.weight(1f),
+          InteractiveUniverseOrbitCard(
+            uiState = uiState,
+            selectedCategory = selectedUniverseCategory,
+            planetPulseNonce = planetPulseNonce,
+            onSelectCategory = onSelectUniverseCategory,
+            onPlanetTap = onPlanetTap,
+            onTriggerCategoryAction = onTriggerUniverseAction,
+          )
+        }
+      }
+
+      item {
+        Box(modifier = Modifier.fillMaxWidth().widthIn(max = 860.dp)) {
+          SystemHealthDashboardHub(
+            uiState = uiState,
+            isWide = isWide,
+            onStartInspection = onStartInspection,
+            onOpenBatteryMonitor = onOpenBatteryMonitor,
+            onOpenAppPermissions = onOpenAppPermissions,
+            onOpenSystemSecurity = onOpenSystemSecurity,
+            onOpenPrivacySummary = onOpenPrivacySummary,
+            onOpenAiAdvisor = onOpenAiAdvisor,
+            onOpenCloudSync = onOpenCloudSync,
+            onOpenRethinkGuide = onOpenRethinkGuide,
+            onRunAppScan = onRunAppScan,
+          )
+        }
+      }
+
+      item {
+        val last24hBatteryHistory =
+          remember(uiState.batteryTrendHistory) {
+            BatteryTrendRecorder.filterLast24Hours(uiState.batteryTrendHistory)
+          }
+        Box(modifier = Modifier.fillMaxWidth().widthIn(max = 860.dp)) {
+          BatteryHealthTrendChartCard(
+            history = last24hBatteryHistory,
+            title = "Akku-Verlauf (letzte 24 Stunden)",
+            subtitle = "Interaktive Trendgrafik aus lokalen Sensor-Messungen",
+            onRefreshBattery = onRefreshBatteryTrend,
+            isRefreshingBattery = uiState.batteryMonitorLoading,
+          )
+        }
+      }
+
+      item {
+        Box(modifier = Modifier.fillMaxWidth().widthIn(max = 860.dp)) {
+          StorageCacheAnalysisCard(
+            analysisResult = uiState.storageAnalysisResult,
+            isScanning = uiState.storageAnalysisScanning,
+            clearingItemId = uiState.clearingStorageItemId,
+            onStartStorageScan = onScanStorageCaches,
+            onClearCacheItem = onClearStorageCacheItem,
+            onOpenSystemStorageSettings = {
+              launchSettings(
+                Intent(Settings.ACTION_INTERNAL_STORAGE_SETTINGS),
+                "Öffne in den Einstellungen Speicher.",
               )
-              PipelineTruthCard(
-                title = "Device scoring pipeline",
-                badge = "NOT_ASSESSABLE",
-                body =
-                  "Risk score: NOT_ASSESSABLE — kein kalibriertes Modell und keine vollständige Geräte-Evidenz in M1.",
-                modifier = Modifier.weight(1f),
-              )
-            }
-          } else {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-              PipelineTruthCard(
-                title = "Quality pipeline",
-                badge = "NOT_PROVEN",
-                body =
-                  "Build-Evidenz ist NOT_PROVEN, bis dieses Artefakt exakt an einen geprüften Commit-SHA gebunden wurde.",
-              )
-              PipelineTruthCard(
-                title = "Device scoring pipeline",
-                badge = "NOT_ASSESSABLE",
-                body =
-                  "Risk score: NOT_ASSESSABLE — kein kalibriertes Modell und keine vollständige Geräte-Evidenz in M1.",
+            },
+          )
+        }
+      }
+
+      item {
+        Box(modifier = Modifier.fillMaxWidth().widthIn(max = 860.dp)) {
+          InteractiveDiagnosticMatrixCard(
+            uiState = uiState,
+            selectedCategory = selectedUniverseCategory,
+            onSelectCategory = onSelectUniverseCategory,
+          )
+        }
+      }
+
+      // Live inspection results (only after explicit button tap; never persisted)
+      item {
+        Box(
+          modifier =
+            Modifier.fillMaxWidth()
+              .widthIn(max = 860.dp)
+              .testTag("inspection_results")
+              .semantics { liveRegion = LiveRegionMode.Polite }
+        ) {
+          val result = uiState.inspectionResult
+          AnimatedVisibility(
+            visible = result != null,
+            enter = fadeIn(),
+            exit = fadeOut(),
+          ) {
+            if (result != null) {
+              InspectionResultSection(
+                result = result,
+                isStale = uiState.isInspectionStale,
+                isWide = isWide,
+                settingsMessage = uiState.settingsMessage,
+                onOpenBatterySettings = {
+                  launchSettings(
+                    Intent(Settings.ACTION_BATTERY_SAVER_SETTINGS),
+                    "Suche in den Einstellungen nach Energiesparmodus.",
+                  )
+                },
+                onOpenAppSettings = {
+                  launchSettings(
+                    ownAppSettings(context.packageName),
+                    "Öffne in den Einstellungen Apps → PocketDefend.",
+                  )
+                },
               )
             }
           }
         }
       }
 
-      // Android Permissions Disclosure & Roadmap Summary
       item {
         Box(modifier = Modifier.fillMaxWidth().widthIn(max = 860.dp)) {
           PermissionsDisclosureCard(
-            verifiedCount = uiState.verifiedCount,
-            totalTasks = uiState.allTasks.size,
             onOpenAppPermissions = onOpenAppPermissions,
-            onOpenRoadmap = onOpenRoadmap,
+            onOpenPrivacySummary = onOpenPrivacySummary,
           )
+        }
+      }
+
+      // Explicit local identity check on user tap. No background scan or persistence.
+      item {
+        Box(modifier = Modifier.fillMaxWidth().widthIn(max = 860.dp)) {
+          OwnAppInstallIdentityCard()
         }
       }
 
@@ -254,17 +312,151 @@ fun InspectionScreen(
 }
 
 @Composable
+private fun OwnAppInstallIdentityCard() {
+  val context = LocalContext.current
+  val snapshot = remember { mutableStateOf<OwnAppInstallIdentity?>(null) }
+
+  Card(
+    modifier = Modifier.fillMaxWidth().testTag("own_app_identity_card"),
+    colors =
+      CardDefaults.cardColors(
+        containerColor = MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.90f)
+      ),
+  ) {
+    Column(
+      modifier = Modifier.fillMaxWidth().padding(16.dp),
+      verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+      Text(
+        text = "Installierte App-Identität & Signatur",
+        style = MaterialTheme.typography.titleMedium,
+        modifier = Modifier.semantics { heading() },
+      )
+      FilledTonalButton(
+        onClick = { snapshot.value = readOwnAppInstallIdentity(context) },
+        modifier = Modifier.minimumInteractiveComponentSize().testTag("own_app_identity_read_button"),
+      ) {
+        Text("App-Version und Signatur prüfen")
+      }
+      snapshot.value?.let { identity ->
+        Column(
+          modifier = Modifier.fillMaxWidth().testTag("own_app_identity_readback"),
+          verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+          SelectableDiagnosticContent {
+            Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
+              Text("Paket: ${identity.packageName}")
+              Text(
+                "Version: ${identity.versionName ?: "Nicht verfügbar"} (${identity.versionCode ?: "—"})"
+              )
+              Text(
+                "Lokaler Status: ${
+                  if (identity.signerFingerprintsSha256.isNotEmpty()) "Signatur ausgelesen"
+                  else "Signatur nicht verfügbar"
+                }"
+              )
+              if (identity.signerFingerprintsSha256.isNotEmpty()) {
+                identity.signerFingerprintsSha256.forEachIndexed { index, fingerprint ->
+                  Text("Signer #${index + 1} · SHA-256")
+                  Text(
+                    text = fingerprint.chunked(16).joinToString("\n"),
+                    style = MaterialTheme.typography.bodySmall,
+                  )
+                }
+              } else {
+                Text("Signatur-Fingerabdruck: Nicht verfügbar")
+              }
+            }
+          }
+          NativeCopyActionButton(
+            buttonText = stringResource(R.string.action_copy_own_app_identity),
+            clipLabel = "Installierte App-Identität & Signatur",
+            provideCopyText = { DiagnosticClipboardFormatter.formatOwnAppIdentity(identity) },
+            testTagName = "own_app_identity_copy_button",
+            isSensitive = true,
+            modifier = Modifier.fillMaxWidth(),
+          )
+        }
+      }
+      Text(
+        "Zeigt Version und Prüfsignatur dieser App direkt auf dem Gerät an, damit du Echtheit und Installationsstand transparent kontrollieren kannst.",
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+      )
+    }
+  }
+}
+
+@Composable
 private fun InspectionHeader(
-  enterprisePreview: Boolean,
   themeMode: ThemeMode,
   onCycleThemeMode: () -> Unit,
+  onOpenPrivacyPolicy: () -> Unit,
+  onOpenQuickNav: () -> Unit,
 ) {
-  Row(
+  Column(
     modifier = Modifier.fillMaxWidth(),
-    horizontalArrangement = Arrangement.SpaceBetween,
-    verticalAlignment = Alignment.CenterVertically,
+    verticalArrangement = Arrangement.spacedBy(10.dp),
   ) {
-    Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+    Row(
+      modifier = Modifier.fillMaxWidth(),
+      horizontalArrangement = Arrangement.SpaceBetween,
+      verticalAlignment = Alignment.CenterVertically,
+    ) {
+      Image(
+        painter = painterResource(id = R.drawable.pocketdefend_logo),
+        contentDescription = stringResource(R.string.brand_logo_description),
+        contentScale = ContentScale.Fit,
+        modifier =
+          Modifier.weight(1f, fill = false)
+            .padding(end = 12.dp)
+            .widthIn(max = 228.dp)
+            .heightIn(min = 42.dp, max = 56.dp)
+            .testTag("devicecare_brand_logo"),
+      )
+
+      Row(
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+      ) {
+        FilledTonalIconButton(
+          onClick = onOpenQuickNav,
+          modifier = Modifier.minimumInteractiveComponentSize().testTag("quick_nav_menu_button"),
+        ) {
+          Icon(
+            imageVector = Icons.Filled.Menu,
+            contentDescription = "Schnell-Navigation zu allen Bereichen öffnen",
+          )
+        }
+
+        FilledTonalIconButton(
+          onClick = onOpenPrivacyPolicy,
+          modifier = Modifier.minimumInteractiveComponentSize().testTag("privacy_policy_open"),
+        ) {
+          Icon(
+            imageVector = Icons.Outlined.Lock,
+            contentDescription = "Datenschutz & Transparenz lesen",
+          )
+        }
+
+        FilledTonalIconButton(
+          onClick = onCycleThemeMode,
+          modifier = Modifier.minimumInteractiveComponentSize().testTag("quick_theme_toggle"),
+        ) {
+          Icon(
+            imageVector =
+              when (themeMode) {
+                ThemeMode.DARK -> Icons.Filled.DarkMode
+                ThemeMode.LIGHT -> Icons.Filled.LightMode
+                ThemeMode.SYSTEM -> Icons.Filled.AutoAwesome
+              },
+            contentDescription = stringResource(R.string.action_toggle_theme),
+          )
+        }
+      }
+    }
+
+    Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
       Surface(
         shape = MaterialTheme.shapes.small,
         color = MaterialTheme.colorScheme.primaryContainer,
@@ -281,9 +473,7 @@ private fun InspectionHeader(
             modifier = Modifier.size(14.dp),
           )
           Text(
-            text =
-              if (enterprisePreview) "AI-DeviceCare+ · Business Prototyp"
-              else "AI-DeviceCare · M1 Vorschau",
+            text = "PocketDefend · lokaler Schutzmodus",
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.onPrimaryContainer,
           )
@@ -291,32 +481,15 @@ private fun InspectionHeader(
       }
 
       Text(
-        text = if (enterprisePreview) "AI-DeviceCare+" else "AI-DeviceCare",
+        text = "PocketDefend",
         style = MaterialTheme.typography.headlineLarge,
         color = MaterialTheme.colorScheme.onBackground,
         modifier = Modifier.semantics { heading() },
       )
       Text(
-        text =
-          if (enterprisePreview) "Business prototype — internal only"
-          else "Akku & App-Berechtigungen · Datenschutz zuerst",
+        text = "Akku, Speicher, RAM & Firewall-Alarme · Datenschutz zuerst",
         style = MaterialTheme.typography.bodyMedium,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
-      )
-    }
-
-    FilledTonalIconButton(
-      onClick = onCycleThemeMode,
-      modifier = Modifier.minimumInteractiveComponentSize().testTag("quick_theme_toggle"),
-    ) {
-      Icon(
-        imageVector =
-          when (themeMode) {
-            ThemeMode.DARK -> Icons.Filled.DarkMode
-            ThemeMode.LIGHT -> Icons.Filled.LightMode
-            ThemeMode.SYSTEM -> Icons.Filled.AutoAwesome
-          },
-        contentDescription = stringResource(R.string.action_toggle_theme),
       )
     }
   }
@@ -325,7 +498,6 @@ private fun InspectionHeader(
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun HeroInspectionCard(
-  enterprisePreview: Boolean,
   inspectionInProgress: Boolean,
   onStartInspection: () -> Unit,
   onOpenBatteryMonitor: () -> Unit,
@@ -333,7 +505,7 @@ private fun HeroInspectionCard(
   onOpenCloudSync: () -> Unit,
   onOpenSystemSecurity: () -> Unit,
   onOpenPrivacySummary: () -> Unit,
-  onOpenRoadmap: () -> Unit,
+  onOpenRethinkGuide: () -> Unit,
   compact: Boolean,
 ) {
   Card(
@@ -345,7 +517,7 @@ private fun HeroInspectionCard(
       modifier = Modifier.fillMaxWidth().heightIn(min = if (compact) 232.dp else 264.dp)
     ) {
       Image(
-        painter = painterResource(id = R.drawable.img_hero_atelier),
+        painter = painterResource(id = R.drawable.pocketdefend_logo),
         contentDescription = stringResource(R.string.hero_title),
         modifier = Modifier.matchParentSize(),
         contentScale = ContentScale.Crop,
@@ -395,7 +567,7 @@ private fun HeroInspectionCard(
             overflow = TextOverflow.Ellipsis,
           )
           Spacer(modifier = Modifier.height(2.dp))
-          if (!enterprisePreview) {
+          if (true) {
             FlowRow(
               horizontalArrangement = Arrangement.spacedBy(10.dp),
               verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -491,49 +663,24 @@ private fun HeroInspectionCard(
                 Spacer(modifier = Modifier.width(6.dp))
                 Text("Datenschutz-Cockpit")
               }
-            }
-          } else {
-            Button(
-              onClick = onOpenRoadmap,
-              modifier = Modifier.minimumInteractiveComponentSize(),
-            ) {
-              Text("M4 Business-Plan ansehen")
+
+              FilledTonalButton(
+                onClick = onOpenRethinkGuide,
+                modifier =
+                  Modifier.minimumInteractiveComponentSize()
+                    .testTag("open_rethink_guide_button"),
+              ) {
+                Icon(
+                  imageVector = Icons.Filled.Dns,
+                  contentDescription = null,
+                  modifier = Modifier.size(18.dp),
+                )
+                Spacer(modifier = Modifier.width(6.dp))
+                Text("Rethink Firewall & DNS")
+              }
             }
           }
         }
-      }
-    }
-  }
-}
-
-@Composable
-private fun EnterprisePrototypeNoticeCard(onOpenRoadmap: () -> Unit) {
-  Card(
-    shape = MaterialTheme.shapes.large,
-    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer),
-    border = BorderStroke(1.dp, MaterialTheme.colorScheme.error.copy(alpha = 0.35f)),
-  ) {
-    Column(
-      modifier = Modifier.fillMaxWidth().padding(18.dp),
-      verticalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-      Text(
-        text = "AI-DeviceCare+ (Internal Prototype Only)",
-        style = MaterialTheme.typography.titleMedium,
-        color = MaterialTheme.colorScheme.onErrorContainer,
-        modifier = Modifier.semantics { heading() },
-      )
-      Text(
-        text =
-          "Fleet enrollment and organization features: NOT IMPLEMENTED. Mandantenfähiges Supabase-Backend, RBAC und Fleet-Policies sind für Meilenstein M4 eingeplant.",
-        style = MaterialTheme.typography.bodyMedium,
-        color = MaterialTheme.colorScheme.onErrorContainer,
-      )
-      FilledTonalButton(
-        onClick = onOpenRoadmap,
-        modifier = Modifier.minimumInteractiveComponentSize(),
-      ) {
-        Text("M4/M5 Anforderungen öffnen")
       }
     }
   }
@@ -609,7 +756,7 @@ private fun InspectionResultSection(
           title = "Akkustand (System)",
           progress = (pct ?: 0) / 100f,
           centerText = if (pct != null) "$pct%" else "N/A",
-          subtitle = result.batteryChargingState ?: "UNSUPPORTED",
+          subtitle = result.batteryChargingState ?: "Nicht verfügbar",
           modifier = Modifier.weight(1f),
         )
         DeviceProfileSummaryCard(
@@ -626,7 +773,7 @@ private fun InspectionResultSection(
           title = "Akku",
           progress = (pct ?: 0) / 100f,
           centerText = if (pct != null) "$pct%" else "N/A",
-          subtitle = result.batteryChargingState ?: "UNSUPPORTED",
+          subtitle = result.batteryChargingState ?: "Nicht verfügbar",
           modifier = Modifier.weight(1f),
         )
         BudgetHighlightCard(result = result, modifier = Modifier.weight(1f))
@@ -650,13 +797,19 @@ private fun InspectionResultSection(
     }
 
     ObservationGroupCard(
-      title = "Akku-Beobachtungen (LOCAL_BATTERY)",
+      title = "Akku-Messwerte",
       rows = result.batteryObservations,
     )
 
     ObservationGroupCard(
-      title = "Berechtigungs-Stichprobe (ANDROID_VISIBLE_APPS)",
+      title = "App-Berechtigungen (Stichprobe)",
       rows = result.permissionObservations,
+    )
+
+    // Inventory follows an explicit inspection; each sensor sample needs a separate tap.
+    HardwareInspectionSection(
+      inspectionTimestamp = result.collectedAtMillis,
+      isStale = isStale,
     )
 
     // System-guided Android Settings
@@ -766,6 +919,40 @@ private fun BudgetHighlightCard(result: InspectionResult, modifier: Modifier = M
   }
 }
 
+/**
+ * Keep label and measured value on separate full-width lines. In particular, long
+ * German OS limitations must never squeeze labels into one-character columns.
+ * Merged semantics makes each field readable as a label/value pair by screenreaders.
+ */
+@Composable
+internal fun InspectionLabelValueRow(
+  label: String,
+  value: String,
+  testId: String,
+  modifier: Modifier = Modifier,
+) {
+  Column(
+    modifier = modifier.fillMaxWidth().testTag(testId).semantics(mergeDescendants = true) {},
+    verticalArrangement = Arrangement.spacedBy(3.dp),
+  ) {
+    Text(
+      text = label,
+      style = MaterialTheme.typography.bodySmall,
+      color = MaterialTheme.colorScheme.onSurfaceVariant,
+      modifier = Modifier.fillMaxWidth().testTag("${testId}_label"),
+    )
+    SelectableDiagnosticContent(modifier = Modifier.fillMaxWidth()) {
+      Text(
+        text = value,
+        style = MonoTokenTextStyle,
+        color = MaterialTheme.colorScheme.onSurface,
+        modifier = Modifier.fillMaxWidth().testTag("${testId}_value"),
+        softWrap = true,
+      )
+    }
+  }
+}
+
 @Composable
 private fun DeviceProfileSummaryCard(
   result: InspectionResult,
@@ -794,23 +981,12 @@ private fun DeviceProfileSummaryCard(
         color = MaterialTheme.colorScheme.primary,
       )
       HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f))
-      result.profileMetrics.forEach { (key, value) ->
-        Row(
-          modifier = Modifier.fillMaxWidth(),
-          horizontalArrangement = Arrangement.SpaceBetween,
-        ) {
-          Text(
-            text = key,
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.weight(1f),
-          )
-          Text(
-            text = value,
-            style = MonoTokenTextStyle,
-            color = MaterialTheme.colorScheme.onSurface,
-          )
-        }
+      result.profileMetrics.forEachIndexed { index, (key, value) ->
+        InspectionLabelValueRow(
+          label = key,
+          value = value,
+          testId = "inspection_profile_$index",
+        )
       }
       HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f))
       Text(
@@ -819,12 +995,22 @@ private fun DeviceProfileSummaryCard(
         style = MaterialTheme.typography.labelSmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
       )
+      NativeCopyActionButton(
+        buttonText = stringResource(R.string.action_copy_inspection_summary),
+        clipLabel = "Lokaler Gerätestatus",
+        provideCopyText = {
+          DiagnosticClipboardFormatter.formatInspectionResult(result = result, isStale = false)
+        },
+        testTagName = "inspection_copy_summary_button",
+        isSensitive = true,
+        modifier = Modifier.fillMaxWidth(),
+      )
     }
   }
 }
 
 @Composable
-private fun ObservationGroupCard(
+internal fun ObservationGroupCard(
   title: String,
   rows: List<ObservationDisplayRow>,
 ) {
@@ -845,39 +1031,48 @@ private fun ObservationGroupCard(
         modifier = Modifier.semantics { heading() },
       )
       rows.forEach { row ->
-        Row(
-          modifier = Modifier.fillMaxWidth(),
-          horizontalArrangement = Arrangement.SpaceBetween,
-          verticalAlignment = Alignment.CenterVertically,
+        Column(
+          modifier =
+            Modifier.fillMaxWidth()
+              .testTag("inspection_observation_${row.id}")
+              .semantics(mergeDescendants = true) {},
+          verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
-          Column(modifier = Modifier.weight(1f)) {
-            Text(
-              text = row.label,
-              style = MaterialTheme.typography.bodyMedium,
-              color = MaterialTheme.colorScheme.onSurface,
-            )
-            Text(
-              text = "${row.id} · ${row.limitationCode}",
-              style = MonoTokenTextStyle,
-              color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-          }
+          Text(
+            text = row.label,
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurface,
+            modifier = Modifier.fillMaxWidth().testTag("inspection_observation_${row.id}_label"),
+          )
+          Text(
+            text = "${row.id} · ${row.limitationCode}",
+            style = MonoTokenTextStyle,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.fillMaxWidth(),
+          )
           Surface(
+            modifier = Modifier.fillMaxWidth(),
             shape = MaterialTheme.shapes.small,
             color =
               if (row.status == ObservationStatus.OBSERVED)
                 MaterialTheme.colorScheme.secondaryContainer
               else MaterialTheme.colorScheme.tertiaryContainer,
           ) {
-            Text(
-              text = row.valueText,
-              style = MonoTokenTextStyle,
-              color =
-                if (row.status == ObservationStatus.OBSERVED)
-                  MaterialTheme.colorScheme.onSecondaryContainer
-                else MaterialTheme.colorScheme.onTertiaryContainer,
-              modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
-            )
+            SelectableDiagnosticContent(modifier = Modifier.fillMaxWidth()) {
+              Text(
+                text = row.valueText,
+                style = MonoTokenTextStyle,
+                color =
+                  if (row.status == ObservationStatus.OBSERVED)
+                    MaterialTheme.colorScheme.onSecondaryContainer
+                  else MaterialTheme.colorScheme.onTertiaryContainer,
+                modifier =
+                  Modifier.fillMaxWidth()
+                    .padding(horizontal = 8.dp, vertical = 6.dp)
+                    .testTag("inspection_observation_${row.id}_value"),
+                softWrap = true,
+              )
+            }
           }
         }
       }
@@ -886,66 +1081,16 @@ private fun ObservationGroupCard(
 }
 
 @Composable
-private fun PipelineTruthCard(
-  title: String,
-  badge: String,
-  body: String,
-  modifier: Modifier = Modifier,
-) {
-  Card(
-    modifier = modifier,
-    shape = MaterialTheme.shapes.large,
-    colors =
-      CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
-    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f)),
-  ) {
-    Column(
-      modifier = Modifier.fillMaxWidth().padding(16.dp),
-      verticalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-      Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically,
-      ) {
-        Text(
-          text = title,
-          style = MaterialTheme.typography.titleMedium,
-          color = MaterialTheme.colorScheme.onSurface,
-          modifier = Modifier.semantics { heading() },
-        )
-        Surface(
-          shape = MaterialTheme.shapes.small,
-          color = MaterialTheme.colorScheme.tertiaryContainer,
-        ) {
-          Text(
-            text = badge,
-            style = MonoTokenTextStyle,
-            color = MaterialTheme.colorScheme.onTertiaryContainer,
-            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
-          )
-        }
-      }
-      Text(
-        text = body,
-        style = MaterialTheme.typography.bodySmall,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-      )
-    }
-  }
-}
-
-@Composable
 private fun PermissionsDisclosureCard(
-  verifiedCount: Int,
-  totalTasks: Int,
   onOpenAppPermissions: () -> Unit,
-  onOpenRoadmap: () -> Unit,
+  onOpenPrivacySummary: () -> Unit,
 ) {
   Card(
     shape = MaterialTheme.shapes.large,
     colors =
-      CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+      CardDefaults.cardColors(
+        containerColor = MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = 0.90f)
+      ),
     border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f)),
   ) {
     Column(
@@ -969,13 +1114,13 @@ private fun PermissionsDisclosureCard(
         }
         Column(modifier = Modifier.weight(1f)) {
           Text(
-            text = "Android permissions",
+            text = "Berechtigungen & Datenschutz",
             style = MaterialTheme.typography.titleMedium,
             color = MaterialTheme.colorScheme.onSurface,
             modifier = Modifier.semantics { heading() },
           )
           Text(
-            text = "Keine sensiblen Android-Berechtigungen in dieser M1-Vorschau angefordert.",
+            text = "Keine gefährlichen Laufzeitberechtigungen im Hintergrund angefordert.",
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
           )
@@ -984,7 +1129,7 @@ private fun PermissionsDisclosureCard(
 
       Text(
         text =
-          "Cloud, Analytics, VPN, Malware-Scans und kostenpflichtiges Billing sind nicht aktiv. Fortschritt über alle Meilensteine & QA-Gates: $verifiedCount von $totalTasks Punkten.",
+          "Alle Prüfungen starten erst nach deinem Antippen und bleiben lokal auf deinem Gerät. Cloud-Notizen und KI-Beratung sind rein freiwillig.",
         style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
       )
@@ -1006,7 +1151,7 @@ private fun PermissionsDisclosureCard(
       }
 
       FilledTonalButton(
-        onClick = onOpenRoadmap,
+        onClick = onOpenPrivacySummary,
         modifier = Modifier.fillMaxWidth().minimumInteractiveComponentSize(),
       ) {
         Icon(
@@ -1015,7 +1160,7 @@ private fun PermissionsDisclosureCard(
           modifier = Modifier.size(18.dp),
         )
         Spacer(modifier = Modifier.width(8.dp))
-        Text("Alle Aufgaben, Meilensteine & QA-Pläne ansehen")
+        Text("Zum Datenschutz-Cockpit")
       }
     }
   }

@@ -11,6 +11,7 @@ import hashlib
 import json
 import os
 import re
+import stat
 from pathlib import Path
 from urllib.parse import urlsplit
 
@@ -24,6 +25,39 @@ REQUIRED = frozenset({
     "differentiators", "channels", "sourceEvidenceRef", "rightsStatus",
 })
 CHANNELS = frozenset({"WEBSITE", "LINKEDIN", "EMAIL", "X", "INSTAGRAM"})
+
+MAX_INPUT_BYTES = 65_536
+MAX_SAFE_CENTS = 2**53 - 1
+
+def read_bounded_input(path: Path) -> bytes:
+    if path.is_symlink():
+        raise ValueError("PUBLIC_METADATA_INPUT_UNSAFE")
+    flags = os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_NONBLOCK", 0)
+    with os.fdopen(os.open(path, flags), "rb") as stream:
+        metadata = os.fstat(stream.fileno())
+        if not stat.S_ISREG(metadata.st_mode) or metadata.st_size > MAX_INPUT_BYTES:
+            raise ValueError("PUBLIC_METADATA_INPUT_UNSAFE")
+        data = stream.read(MAX_INPUT_BYTES + 1)
+    if len(data) > MAX_INPUT_BYTES:
+        raise ValueError("PUBLIC_METADATA_TOO_LARGE")
+    return data
+
+def decode_unique_json(data: bytes, *, max_bytes: int = MAX_INPUT_BYTES):
+    if not isinstance(data, bytes) or len(data) > max_bytes:
+        raise ValueError("JSON_INPUT_TOO_LARGE")
+    def unique(pairs):
+        result = {}
+        for key, value in pairs:
+            if key in result:
+                raise ValueError("JSON_DUPLICATE_KEY")
+            result[key] = value
+        return result
+    def reject_constant(_):
+        raise ValueError("JSON_NONSTANDARD_NUMBER")
+    try:
+        return json.loads(data, object_pairs_hook=unique, parse_constant=reject_constant)
+    except (ValueError, UnicodeDecodeError, RecursionError):
+        raise ValueError("JSON_INVALID_OR_AMBIGUOUS") from None
 
 
 def _text(value: object, name: str, minimum: int, maximum: int) -> str:
@@ -41,13 +75,13 @@ def _strings(value: object, name: str, maximum: int, max_item: int) -> list[str]
 def _money(value: object, name: str) -> int | None:
     if value is None:
         return None
-    if isinstance(value, bool) or not isinstance(value, int) or value < 0:
+    if isinstance(value, bool) or not isinstance(value, int) or not 0 <= value <= MAX_SAFE_CENTS:
         raise ValueError(name + "_INVALID")
     return value
 
 
 def build_public_candidate(raw_bytes: bytes) -> dict:
-    document = json.loads(raw_bytes)
+    document = decode_unique_json(raw_bytes)
     if not isinstance(document, dict) or set(document) - ALLOWED or REQUIRED - set(document):
         raise ValueError("PUBLIC_METADATA_FIELDS_INVALID")
 
@@ -128,7 +162,7 @@ def main() -> None:
     parser.add_argument("--output", type=Path, required=True, help="Explicit local JSON export target")
     args = parser.parse_args()
     # Full validation before any write. Exclusive-create avoids replacing owner files.
-    result = build_public_candidate(args.input.read_bytes())
+    result = build_public_candidate(read_bounded_input(args.input))
     output = json.dumps(result, sort_keys=True, ensure_ascii=False, indent=2) + "\n"
     flags = os.O_WRONLY | os.O_CREAT | os.O_EXCL
     if hasattr(os, "O_NOFOLLOW"):
