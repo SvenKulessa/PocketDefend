@@ -1,0 +1,66 @@
+name: PocketDefend Kotlin CodeQL extraction pilot
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - '.github/workflows/pocketdefend-kotlin-codeql-pilot.yml'
+      - 'scripts/verify-codeql-coverage.py'
+      - 'scripts/test_verify_codeql_coverage.py'
+permissions:
+  contents: read
+concurrency:
+  group: pocketdefend-kotlin-codeql-pilot-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  kotlin-extraction:
+    if: github.repository == 'SvenKulessa/PocketDefend' && github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'trust/pocketdefend-codeql-e19-20261226'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Verify SHA and coverage parser tests
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          python3 -B -m unittest discover -s scripts -p 'test_verify_codeql_coverage.py' -v
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+        with:
+          gradle-version: '9.9.4'
+          cache-disabled: true
+      - name: Install existing Android compile SDK
+        run: |
+          set -euo pipefail
+          "${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager" --install "platforms;android-37.2" "build-tools;36.0.0"
+      - uses: github/codeql-action/init@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
+        with:
+          tools: linked
+          languages: java-kotlin
+          build-mode: manual
+      - name: Compile app and tests with ephemeral internal key only
+        run: |
+          set -euo pipefail
+          umask 077
+          test ! -e debug.keystore && test ! -L debug.keystore
+          test ! -e my-upload-key.jks && test ! -L my-upload-key.jks
+          test ! -e .env && test ! -L .env
+          unset KEYSTORE_PATH STORE_PASSWORD KEY_PASSWORD FIREBASE_APPCHECK_DEBUG_TOKEN
+          trap 'rm -f -- debug.keystore' EXIT
+          keytool -genkeypair -noprompt -keystore debug.keystore -storepass android -keypass android -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 30 -dname "CN=CI Debug" >/dev/null 2>&1
+          gradle --no-daemon --no-build-cache --rerun-tasks -Pkotlin.compiler.execution.strategy=in-process :app:testDebugUnitTest :app:assembleDebug :app:assembleDebugAndroidTest
+      - uses: github/codeql-action/analyze@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
+        with:
+          category: /language:java-kotlin-pilot
+          upload: never
+          output: ${{ runner.temp }}/pocketdefend-codeql-results
+      - name: Compare exact Git Kotlin inventory to actual extraction diagnostics
+        run: |
+          set -euo pipefail
+          mapfile -d '' sarifs < <(find "$RUNNER_TEMP/pocketdefend-codeql-results" -type f -name '*.sarif' -print0)
+          test "${#sarifs[@]}" -eq 1
+          python3 -B scripts/verify-codeql-coverage.py "${sarifs[0]}" "$GITHUB_SHA"
