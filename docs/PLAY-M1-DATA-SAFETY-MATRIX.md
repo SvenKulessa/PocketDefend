@@ -1,6 +1,6 @@
 # DeviceCare KI – prüfbare Play Data-Safety-Matrix
 
-Stand: 2026-11-24. **NICHT als Play-Console-Abgabe freigegeben.** Diese Matrix dokumentiert den Source-Stand für `com.aistudio.formwerk.vktmrx`. Finale AAB-, SBOM- und Laufzeit-Netzwerk-Nachweise sowie juristische Owner-Prüfung bleiben **NOT_PROVEN**.
+Stand: 2026-12-12. **NICHT als Play-Console-Abgabe freigegeben.** Diese Matrix dokumentiert den Source-Stand für `com.aistudio.formwerk.vktmrx`. Finale AAB-, SBOM- und Laufzeit-Netzwerk-Nachweise sowie juristische Owner-Prüfung bleiben **NOT_PROVEN**.
 
 Im Unterschied zur reinen M1-Offline-Vorschau enthält `DeviceCare KI` explizit opt-in-gesteuerte Cloud- und KI-Funktionen (Firebase Auth via Credential Manager, Firebase Firestore, Firebase AI Logic und Firebase App Check) sowie `INTERNET` im Manifest. Diese Matrix trennt deshalb strikt zwischen rein lokalen Diagnosen und opt-in Online-Pfaden.
 
@@ -15,7 +15,10 @@ Im Unterschied zur reinen M1-Offline-Vorschau enthält `DeviceCare KI` explizit 
 | Cloud Care Notes (Titel, Inhalt, Erledigt-Status, Zeitstempel) | Opt-in Nutzer-Notizen im `CloudSyncScreen` | Cloud Firestore (`users/{uid}/notes`), editier-/löschbar | Google Cloud / Firebase Firestore | **Opt-in Nutzerinhalt**: in Play Data Safety inkl. Löschpfad anzugeben | `CloudSyncScreen.kt`, `firestore.rules` |
 | KI-Advisor-Prompts & optionaler anonymisierter Kontext | Opt-in Chat / Datenschutz-Tipps / Posture-Nächste-Schritte | Flüchtiger Chat-Verlauf im ViewModel; Serververarbeitung durch Gemini API | Firebase AI Logic / Google Gemini API | **Opt-in App-Interaktion / Nutzer-Prompts**: Übermittlung in Play Data Safety zu prüfen | `AiAdvisorViewModel.kt`, `GeminiAdvisorService.kt` |
 | Firebase App Check (Play Integrity) | Optionaler Missbrauchsschutz für Firebase-Requests (`USE_PLAY_INTEGRITY=false` Standard) | App-Check-Token im SDK | Google Play Integrity / Firebase App Check (nur wenn aktiviert & Firebase aufgerufen) | Konfigurationsabhängig **NOT_PROVEN** am finalen Release-AAB | `FirebaseAppCheckInitializer.kt`, `app/build.gradle.kts` |
-| Werbe-IDs, Ad-SDKs, Tracking, Background-VPN, Accessibility | Nicht vorhanden / nicht angefordert | Keine | Keine | Nicht vorhanden | `AndroidManifest.xml`, `app/build.gradle.kts` |
+| Werbe-IDs, Ad-SDKs, Tracking, Accessibility | Nicht vorhanden / nicht angefordert | Keine | Keine | Nicht vorhanden | `AndroidManifest.xml`, `app/build.gradle.kts` |
+| DNS-Firewall und Offline-Prüfung | Lokaler Abgleich exakter Namen, im internen VPN nur bei Freigabe | Keine Namen persistiert | Bei aktivem Filter nur erlaubte Anfragen an Android-Resolver des Zugangsnetzes | VPN-Einwilligung, Play-Deklaration, DNS-Leak-Test und Geräteprüfung offen | Kein VPN-Dienst im Release-Quellset |
+| Protokoll und Diagnose | Aus, Sperren, DNS-Ereignisse oder Byte-Differenzen | 256 RAM-Zeilen, Profil lokal, CSV via Dokumentauswahl oder Cache | Nur nach Nutzerwahl an ausgewählte App, kein automatisches Hochladen | Weitergabe und Löschpfade prüfen | Firewall-KI-Versand gesperrt |
+| Bulletin-Abfrage | Manueller Monatsabruf | Flüchtige Kategorien und Referenzanzahl | source.android.com sieht IP und Monat, keine Diagnosedaten | Kein automatisches Aktualisieren der Listen | Abruf und Frische zur Laufzeit offen |
 | Rechtlicher Herausgeber, Anschrift, Supportkontakt & Privacy-URL | Veröffentlichungs-Pflichtangaben | **NICHT VORHANDEN** | – | **BLOCKED** | Owner/Legal Review & öffentliches HTTPS-Hosting erforderlich |
 
 ## Go/No-Go-Prüfpunkte vor Google Play
