@@ -51,12 +51,12 @@ private fun privacySections(isGerman: Boolean): List<PrivacySection> =
       PrivacySection(
         "controller",
         "1. Verantwortlicher und Kontakt",
-        "DeviceCare KI. Rechtlicher Herausgeber, ladungsfähige Anschrift und Datenschutzkontakt: [VOR FREIGABE EINTRAGEN]. Dies ist eine Vorabfassung, noch nicht für den öffentlichen Store-Vertrieb freigegeben.",
+        "PocketDefend. Rechtlicher Herausgeber, ladungsfähige Anschrift und Datenschutzkontakt: [VOR FREIGABE EINTRAGEN]. Dies ist eine Vorabfassung, noch nicht für den öffentlichen Store-Vertrieb freigegeben.",
       ),
       PrivacySection(
         "scope",
         "2. Geltungsbereich",
-        "Diese Erklärung gilt für die Android-App DeviceCare KI. Sie beschreibt alle aktuellen lokalen Geräteprüfungen sowie die optional aktivierbaren Cloud-Notizen und die KI-Beratung.",
+        "Diese Erklärung gilt für die Android-App PocketDefend. Sie beschreibt alle aktuellen lokalen Geräteprüfungen sowie die optional aktivierbaren Cloud-Notizen und die KI-Beratung.",
       ),
       PrivacySection(
         "access",
@@ -104,12 +104,12 @@ private fun privacySections(isGerman: Boolean): List<PrivacySection> =
       PrivacySection(
         "controller",
         "1. Controller and contact",
-        "DeviceCare KI. Legal publisher, postal address and privacy contact: [TO BE COMPLETED BEFORE RELEASE]. This is a draft notice not yet approved for public store distribution.",
+        "PocketDefend. Legal publisher, postal address and privacy contact: [TO BE COMPLETED BEFORE RELEASE]. This is a draft notice not yet approved for public store distribution.",
       ),
       PrivacySection(
         "scope",
         "2. Scope",
-        "This notice covers the Android app DeviceCare KI. It describes all current on-device checks as well as the optional Cloud Notes and AI Advisor features.",
+        "This notice covers the Android app PocketDefend. It describes all current on-device checks as well as the optional Cloud Notes and AI Advisor features.",
       ),
       PrivacySection(
         "access",

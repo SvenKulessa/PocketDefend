@@ -127,7 +127,7 @@ class GeminiPermissionPrivacyAnalyzerService : PermissionPrivacyAnalyzerService 
       systemInstruction =
         content {
           text(
-            "Du bist ein spezialisierter Android-Datenschutzberater in DeviceCare KI. " +
+            "Du bist ein spezialisierter Android-Datenschutzberater in PocketDefend. " +
               "Analysiere ausschließlich die übergebene Liste gewährter gefährlicher Laufzeitberechtigungen " +
               "und liefere präzise, praxisnahe und ruhige Empfehlungen auf Deutsch. " +
               "Wichtig: Eine gewährte Berechtigung ist kein Malware-Beweis; erkläre sachlich, warum eine " +

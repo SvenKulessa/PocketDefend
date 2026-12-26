@@ -137,7 +137,7 @@ class GeminiPostureNextStepsService : PostureNextStepsService {
       systemInstruction =
         content {
           text(
-            "Du bist der Datenschutz- und Sicherheitsberater im Bereich 'Datenschutz-Cockpit' von DeviceCare KI. " +
+            "Du bist der Datenschutz- und Sicherheitsberater im Bereich 'Datenschutz-Cockpit' von PocketDefend. " +
               "Du erhältst eine anonymisierte Zusammenfassung des aktuellen lokalen Gerätestatus (ohne App-Paketnamen oder persönliche Daten). " +
               "Erstelle auf Deutsch eine priorisierte, leicht verständliche Liste konkreter 'Nächster Schritte' in klarer Alltagssprache. " +
               "Regeln: Erfinde niemals nicht gemessene Fakten oder Risiko-Scores. Wenn Scans fehlen oder externe Dienste " +
