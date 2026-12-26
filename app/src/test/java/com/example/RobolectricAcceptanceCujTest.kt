@@ -28,7 +28,10 @@ class RobolectricAcceptanceCujTest {
   @Test
   fun qa01NoAutoScanBeforeTapAndManualInspectionRevealsHardwareInventory() {
     rule.waitForIdle()
-    rule.onNodeWithTag("hero_inspection_card").assertExists()
+    rule.onNodeWithTag("planet_navigation_hub").assertExists()
+    rule.onNodeWithTag("inspection_start_button").assertDoesNotExist()
+    rule.onNodeWithTag("planet_system_health").performScrollTo().performClick()
+    rule.waitForIdle()
     rule.onNodeWithTag("hardware_inspection").assertDoesNotExist()
 
     rule.onNodeWithTag("inspection_start_button").performScrollTo().performClick()
@@ -48,6 +51,8 @@ class RobolectricAcceptanceCujTest {
   @Test
   fun systemSecurityWorkflowRequiresExplicitStartAndReturnsToHome() {
     rule.waitForIdle()
+    rule.onNodeWithTag("planet_system_health").performScrollTo().performClick()
+    rule.waitForIdle()
     rule.onNodeWithTag("open_system_security_button").performScrollTo().performClick()
     rule.waitForIdle()
 
@@ -65,11 +70,19 @@ class RobolectricAcceptanceCujTest {
 
     rule.onNodeWithTag("system_security_back").performClick()
     rule.waitForIdle()
-    rule.onNodeWithTag("hero_inspection_card").assertExists()
+    rule.onNodeWithTag("system_section_prüfung").assertExists()
+    rule.onNodeWithTag("nav_planets_home").performClick()
+    rule.waitForIdle()
+    rule.onNodeWithTag("planet_navigation_hub").assertExists()
   }
 
   @Test
   fun ownAppInstallIdentityReadsOnlyAfterExplicitTap() {
+    rule.waitForIdle()
+    rule.onNodeWithTag("planet_system_health").performScrollTo().performClick()
+    rule.waitForIdle()
+    rule.onNodeWithTag("own_app_identity_readback").assertDoesNotExist()
+    rule.onNodeWithTag("system_section_identität").performScrollTo().performClick()
     rule.waitForIdle()
     rule
       .onNodeWithTag("devicecare_scroll_content")

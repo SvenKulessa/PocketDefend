@@ -179,7 +179,7 @@ fun InspectionScreen(
                 modifier = Modifier.fillMaxWidth().testTag("inspection_start_button")) {
                 Text(if (uiState.inspectionInProgress) "Prüfung läuft …" else "Lokale Prüfung starten")
               }
-              FilledTonalButton(onClick = onOpenSystemSecurity, modifier = Modifier.fillMaxWidth()) {
+              FilledTonalButton(onClick = onOpenSystemSecurity, modifier = Modifier.fillMaxWidth().testTag("open_system_security_button")) {
                 Text("System- & Google-Check öffnen")
               }
               if (uiState.inspectionResult == null) {
