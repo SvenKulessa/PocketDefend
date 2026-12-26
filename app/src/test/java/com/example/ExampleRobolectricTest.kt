@@ -73,42 +73,54 @@ class ExampleRobolectricTest {
   }
 
   @Test
-  fun `mainActivity starts and navigates across all tabs without crashing`() {
+  fun `mainActivity starts and navigates directly across planets without crashing`() {
     composeTestRule.waitForIdle()
-    composeTestRule.onNodeWithTag("devicecare_brand_logo").assertExists()
-    composeTestRule.onNodeWithTag("hero_inspection_card").assertExists()
+    composeTestRule.onNodeWithTag("planet_brand_logo").assertExists()
+    composeTestRule.onNodeWithTag("planet_navigation_hub").assertExists()
+    composeTestRule.onNodeWithTag("hero_inspection_card").assertDoesNotExist()
+    composeTestRule.onNodeWithTag("quick_nav_sheet").assertDoesNotExist()
+    composeTestRule.onNodeWithTag("inspection_start_button").assertDoesNotExist()
 
+    composeTestRule.onNodeWithTag("planet_system_health").performScrollTo().performClick()
+    composeTestRule.waitForIdle()
     composeTestRule.onNodeWithTag("inspection_start_button").performClick()
     composeTestRule.waitForIdle()
+    composeTestRule.onNodeWithTag("nav_planets_home").performClick()
+    composeTestRule.waitForIdle()
 
-    composeTestRule.onNodeWithTag("nav_apps").performClick()
+    composeTestRule.onNodeWithTag("planet_apps_security").performScrollTo().performClick()
     composeTestRule.waitForIdle()
     composeTestRule.onNodeWithTag("app_permissions_screen").assertExists()
     composeTestRule.onNodeWithTag("scan_apps_permissions_button").performClick()
     composeTestRule.waitForIdle()
+    composeTestRule.onNodeWithTag("nav_planets_home").performClick()
+    composeTestRule.waitForIdle()
 
-    composeTestRule.onNodeWithTag("nav_network").performClick()
+    composeTestRule.onNodeWithTag("planet_network_rethink").performScrollTo().performClick()
     composeTestRule.waitForIdle()
     composeTestRule.onNodeWithTag("rethink_recommendations_screen").assertExists()
+    composeTestRule.onNodeWithTag("nav_planets_home").performClick()
+    composeTestRule.waitForIdle()
 
-    composeTestRule.onNodeWithTag("nav_cockpit").performClick()
+    composeTestRule.onNodeWithTag("planet_privacy_cockpit").performScrollTo().performClick()
     composeTestRule.waitForIdle()
     composeTestRule.onNodeWithTag("privacy_summary_screen").assertExists()
+    composeTestRule.onNodeWithTag("nav_planets_home").performClick()
+    composeTestRule.waitForIdle()
 
-    composeTestRule.onNodeWithTag("nav_design").performClick()
+    composeTestRule.onNodeWithTag("planet_design").performScrollTo().performClick()
     composeTestRule.waitForIdle()
-    composeTestRule.onNodeWithTag("quick_nav_sheet").assertExists()
-    composeTestRule.onNodeWithTag("quick_nav_item_inspection").assertDoesNotExist()
-    composeTestRule.onNodeWithTag("quick_nav_list").performScrollToNode(hasTestTag("quick_nav_item_design"))
-    composeTestRule.onNodeWithTag("quick_nav_item_design").performClick()
-    composeTestRule.waitForIdle()
+    composeTestRule.onNodeWithTag("design_studio_screen").assertExists()
     composeTestRule.onNodeWithTag("quick_nav_sheet").assertDoesNotExist()
+    composeTestRule.onNodeWithTag("nav_planets_home").performClick()
+    composeTestRule.waitForIdle()
+    composeTestRule.onNodeWithTag("planet_navigation_hub").assertExists()
   }
 
   @Test
-  fun `battery dashboard opens from inspection hero displays cards and navigates back`() {
+  fun `battery dashboard opens directly from its planet displays cards and navigates back`() {
     composeTestRule.waitForIdle()
-    composeTestRule.onNodeWithTag("open_battery_monitor_button").performScrollTo().performClick()
+    composeTestRule.onNodeWithTag("planet_battery").performScrollTo().performClick()
     composeTestRule.waitForIdle()
 
     composeTestRule.onNodeWithTag("battery_dashboard_screen").assertExists()
@@ -124,13 +136,13 @@ class ExampleRobolectricTest {
 
     composeTestRule.onNodeWithTag("battery_back_button").performClick()
     composeTestRule.waitForIdle()
-    composeTestRule.onNodeWithTag("hero_inspection_card").assertExists()
+    composeTestRule.onNodeWithTag("planet_navigation_hub").assertExists()
   }
 
   @Test
-  fun `ai advisor opens from inspection hero renders controls and navigates back`() {
+  fun `ai advisor opens directly from its planet renders controls and navigates back`() {
     composeTestRule.waitForIdle()
-    composeTestRule.onNodeWithTag("open_ai_advisor_button").performScrollTo().performClick()
+    composeTestRule.onNodeWithTag("planet_ai_advisor").performScrollTo().performClick()
     composeTestRule.waitForIdle()
 
     composeTestRule.onNodeWithTag("ai_advisor_screen").assertExists()
@@ -143,13 +155,13 @@ class ExampleRobolectricTest {
 
     composeTestRule.onNodeWithTag("ai_back_button").performClick()
     composeTestRule.waitForIdle()
-    composeTestRule.onNodeWithTag("hero_inspection_card").assertExists()
+    composeTestRule.onNodeWithTag("planet_navigation_hub").assertExists()
   }
 
   @Test
-  fun `cloud sync screen opens from inspection hero shows google sign in gate and navigates back`() {
+  fun `cloud sync screen opens directly from its planet shows google sign in gate and navigates back`() {
     composeTestRule.waitForIdle()
-    composeTestRule.onNodeWithTag("open_cloud_sync_button").performScrollTo().performClick()
+    composeTestRule.onNodeWithTag("planet_cloud_notes").performScrollTo().performClick()
     composeTestRule.waitForIdle()
 
     composeTestRule.onNodeWithTag("cloud_sync_screen").assertExists()
@@ -158,13 +170,13 @@ class ExampleRobolectricTest {
 
     composeTestRule.onNodeWithTag("cloud_back_button").performClick()
     composeTestRule.waitForIdle()
-    composeTestRule.onNodeWithTag("hero_inspection_card").assertExists()
+    composeTestRule.onNodeWithTag("planet_navigation_hub").assertExists()
   }
 
   @Test
-  fun `privacy summary dashboard opens from inspection hero runs combined check and navigates back`() {
+  fun `privacy summary dashboard opens directly from its planet runs combined check and navigates back`() {
     composeTestRule.waitForIdle()
-    composeTestRule.onNodeWithTag("open_privacy_summary_button").performScrollTo().performClick()
+    composeTestRule.onNodeWithTag("planet_privacy_cockpit").performScrollTo().performClick()
     composeTestRule.waitForIdle()
 
     composeTestRule.onNodeWithTag("privacy_summary_screen").assertExists()
@@ -181,7 +193,7 @@ class ExampleRobolectricTest {
 
     composeTestRule.onNodeWithTag("privacy_summary_back").performClick()
     composeTestRule.waitForIdle()
-    composeTestRule.onNodeWithTag("hero_inspection_card").assertExists()
+    composeTestRule.onNodeWithTag("planet_navigation_hub").assertExists()
   }
 
   @Test
