@@ -38,6 +38,9 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -133,7 +136,7 @@ fun buildQuickNavigationEntries(): List<QuickNavEntry> =
       title = "Design",
       plainSubtitle = "Farben, Kontrast, Hell/Dunkel-Modus und kompakte Ansicht",
       icon = Icons.Filled.Palette,
-      isTopLevel = true,
+      isTopLevel = false,
     ),
     QuickNavEntry(
       id = "privacy_policy",
@@ -153,7 +156,7 @@ fun QuickNavigationSheet(
   onDismiss: () -> Unit,
 ) {
   val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-  val entries = buildQuickNavigationEntries()
+  val entries = remember { buildQuickNavigationEntries() }
 
   ModalBottomSheet(
     onDismissRequest = onDismiss,
@@ -178,28 +181,29 @@ fun QuickNavigationSheet(
             modifier = Modifier.widthIn(max = 200.dp).heightIn(min = 36.dp, max = 48.dp),
           )
           Text(
-            text = "Schnell-Navigation",
+            text = "Weitere Funktionen",
             style = MaterialTheme.typography.headlineSmall,
             color = MaterialTheme.colorScheme.onSurface,
             modifier = Modifier.semantics { heading() },
           )
           Text(
             text =
-              "Wähle direkt den gewünschten Bereich — verständlich erklärt und ohne Suchen erreichbar.",
+              "Zusätzliche Funktionen und Einstellungen.",
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
           )
         }
       }
 
-      items(entries, key = { it.id }) { entry ->
+      items(entries.filterNot { it.isTopLevel }, key = { it.id }) { entry ->
         val active = currentRoute == entry.route
         Card(
           modifier =
             Modifier.fillMaxWidth()
               .clip(MaterialTheme.shapes.large)
               .minimumInteractiveComponentSize()
-              .clickable { onSelectEntry(entry) }
+              .clickable(role = Role.Button) { onSelectEntry(entry) }
+              .semantics { selected = active }
               .testTag("quick_nav_item_${entry.id}"),
           shape = MaterialTheme.shapes.large,
           colors =
@@ -239,8 +243,6 @@ fun QuickNavigationSheet(
                 color =
                   if (active) MaterialTheme.colorScheme.onPrimaryContainer
                   else MaterialTheme.colorScheme.onSurface,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
               )
               Text(
                 text = entry.plainSubtitle,
@@ -254,7 +256,7 @@ fun QuickNavigationSheet(
             }
             Icon(
               imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
-              contentDescription = "${entry.title} öffnen",
+              contentDescription = null,
               tint =
                 if (active) MaterialTheme.colorScheme.onPrimaryContainer
                 else MaterialTheme.colorScheme.onSurfaceVariant,
