@@ -97,6 +97,12 @@ class ExampleRobolectricTest {
 
     composeTestRule.onNodeWithTag("nav_design").performClick()
     composeTestRule.waitForIdle()
+    composeTestRule.onNodeWithTag("quick_nav_sheet").assertExists()
+    composeTestRule.onNodeWithTag("quick_nav_item_inspection").assertDoesNotExist()
+    composeTestRule.onNodeWithTag("quick_nav_list").performScrollToNode(hasTestTag("quick_nav_item_design"))
+    composeTestRule.onNodeWithTag("quick_nav_item_design").performClick()
+    composeTestRule.waitForIdle()
+    composeTestRule.onNodeWithTag("quick_nav_sheet").assertDoesNotExist()
   }
 
   @Test

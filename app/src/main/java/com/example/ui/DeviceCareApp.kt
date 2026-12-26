@@ -270,17 +270,20 @@ fun DeviceCareApp(
                 topLevelDestinations.forEach { dest ->
                   val selected =
                     currentDestination?.hierarchy?.any { it.route == dest.route } == true
-                  val label = stringResource(dest.labelRes)
+                  val label = if (dest.route == Routes.ROUTE_DESIGN) "Mehr" else stringResource(dest.labelRes)
                   NavigationBarItem(
                     selected = selected,
-                    onClick = { navigateTopLevel(dest.route) },
+                    onClick = {
+                      if (dest.route == Routes.ROUTE_DESIGN) showQuickNavSheet = true
+                      else if (!selected) navigateTopLevel(dest.route)
+                    },
                     icon = {
                       Icon(
                         imageVector = if (selected) dest.selectedIcon else dest.unselectedIcon,
-                        contentDescription = label,
+                        contentDescription = null,
                       )
                     },
-                    label = { Text(text = label, maxLines = 1) },
+                    label = { Text(text = label, maxLines = 2) },
                     modifier =
                       Modifier.testTag(dest.testTag).semantics {
                         stateDescription = if (selected) "Ausgewählt" else "Nicht ausgewählt"
@@ -301,17 +304,20 @@ fun DeviceCareApp(
                 topLevelDestinations.forEach { dest ->
                   val selected =
                     currentDestination?.hierarchy?.any { it.route == dest.route } == true
-                  val label = stringResource(dest.labelRes)
+                  val label = if (dest.route == Routes.ROUTE_DESIGN) "Mehr" else stringResource(dest.labelRes)
                   NavigationRailItem(
                     selected = selected,
-                    onClick = { navigateTopLevel(dest.route) },
+                    onClick = {
+                      if (dest.route == Routes.ROUTE_DESIGN) showQuickNavSheet = true
+                      else if (!selected) navigateTopLevel(dest.route)
+                    },
                     icon = {
                       Icon(
                         imageVector = if (selected) dest.selectedIcon else dest.unselectedIcon,
-                        contentDescription = label,
+                        contentDescription = null,
                       )
                     },
-                    label = { Text(text = label, maxLines = 1) },
+                    label = { Text(text = label, maxLines = 2) },
                     modifier =
                       Modifier.testTag(dest.testTag).semantics {
                         stateDescription = if (selected) "Ausgewählt" else "Nicht ausgewählt"
