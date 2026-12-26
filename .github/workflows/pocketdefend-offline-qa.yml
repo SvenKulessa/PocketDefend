@@ -27,8 +27,12 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
-      - name: Validate manifest verifier (synthetic negative fixtures)
-        run: python3 -B scripts/test_verify_offline_qa.py
+      - name: Validate manifest verifier and exact owner-approved QA logo
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -B scripts/test_verify_offline_qa.py
+          echo "f5756c637ffcfbf3c44cffeacd1a11dfb7fa0ec648446b1da0ce658c82ade488  app/src/qa/res/drawable-nodpi/pocketdefend_logo.png" | sha256sum --check
       - name: Set up JDK 21
         uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880
         with:
@@ -99,6 +103,7 @@ jobs:
           "$ANDROID_TOOLS/aapt2" dump badging "$APK" > "$RUNNER_TEMP/qa-badging.txt"
           grep -q "^application-label:'PocketDefend QA'$" "$RUNNER_TEMP/qa-badging.txt"
           "$ANDROID_TOOLS/aapt2" dump resources "$APK" > "$RUNNER_TEMP/qa-resources.txt"
+          grep -Eq 'drawable/pocketdefend_logo([[:space:]]|:|$)' "$RUNNER_TEMP/qa-resources.txt"
           if grep -Eq 'string/(google_app_id|google_api_key|default_web_client_id|gcm_defaultSenderId|google_storage_bucket|project_id)([[:space:]]|:|$)' "$RUNNER_TEMP/qa-resources.txt"; then
             echo '::error::QA_PROVIDER_CONFIG_PRESENT'
             exit 1
