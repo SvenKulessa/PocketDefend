@@ -8,6 +8,9 @@ plugins {
   alias(libs.plugins.google.services)
 }
 
+// Share the existing AI Studio release file resolution with the preflight only.
+val releaseKeystoreFile = file(System.getenv("KEYSTORE_PATH") ?: "${rootDir}/my-upload-key.jks")
+
 val offlineQaEnabled = providers.gradleProperty("pocketdefend.offlineQa")
   .map { it.toBooleanStrict() }
   .orElse(false)
@@ -45,8 +48,7 @@ android {
   // and updating Android apps in AI Studio.
   signingConfigs {
     create("release") {
-      val keystorePath = System.getenv("KEYSTORE_PATH") ?: "${rootDir}/my-upload-key.jks"
-      storeFile = file(keystorePath)
+      storeFile = releaseKeystoreFile
       storePassword = System.getenv("STORE_PASSWORD")
       keyAlias = "upload"
       keyPassword = System.getenv("KEY_PASSWORD")
@@ -100,6 +102,33 @@ android {
     includeInApk = false
     includeInBundle = true
   }
+}
+
+// No release credentials are required for ordinary debug, offline QA or IDE sync.
+// AGP still validates the actual store, alias and APK/AAB signature.
+val verifyReleaseSigningCredentials = tasks.register("verifyReleaseSigningCredentials") {
+  group = "verification"
+  description = "Reject missing release signing credentials without logging values or paths."
+  doLast {
+    val missing = listOf("STORE_PASSWORD", "KEY_PASSWORD").filter {
+      System.getenv(it).isNullOrBlank()
+    }
+    check(missing.isEmpty()) {
+      "RELEASE_SIGNING_CREDENTIALS_MISSING: " + missing.joinToString(", ")
+    }
+    check(releaseKeystoreFile.isFile && releaseKeystoreFile.canRead() &&
+      releaseKeystoreFile.length() > 0) {
+      "RELEASE_SIGNING_KEYSTORE_UNAVAILABLE"
+    }
+  }
+}
+
+val guardedReleaseTasks = setOf(
+  "validateSigningRelease", "packageRelease", "packageReleaseBundle",
+  "signReleaseBundle", "bundleRelease", "assembleRelease",
+)
+tasks.configureEach {
+  if (this.name in guardedReleaseTasks) dependsOn(verifyReleaseSigningCredentials)
 }
 
 // Configure the Secrets Gradle Plugin to use .env and .env.example files
