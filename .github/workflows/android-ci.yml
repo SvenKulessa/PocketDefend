@@ -61,6 +61,8 @@ jobs:
           node --check scripts/verify-play-privacy.mjs
           node --test tools/drive-governance.test.mjs web/control-center/control-center.test.mjs scripts/verify-play-privacy.test.mjs
           node scripts/verify-play-privacy.mjs
+          python3 -B scripts/test_verify_debug_vpn_boundary.py
+          python3 -B scripts/verify-debug-vpn-boundary.py
 
       - name: Privacy-safe product candidate exporter tests (offline)
         run: python3 -B -m unittest discover -s tools/productization -p 'test_*.py'
