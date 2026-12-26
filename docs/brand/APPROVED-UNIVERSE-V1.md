@@ -1,3 +1,20 @@
+# PocketDefend — Universe-7 Branding
+
+## PocketDefend — Owner Branding E17
+
+Current product name: PocketDefend.
+
+Repository: SvenKulessa/PocketDefend.
+
+Approved owner logo variants:
+
+- [256x256 PNG](../../assets/branding/approved/PocketDefend-256.png)
+- [512x512 PNG](../../assets/branding/approved/PocketDefend-512.png)
+
+The original branding records below are retained as historical evidence. Technical identities, signing and IAM identifiers remain unchanged. MDM is a product vision, not a verified capability. Public release remains on HOLD.
+
+---
+
 # DeviceCare KI — approved Universe visual identity v1.0
 
 **Owner decision:** 2026-11-19. **Primary repo:** `SvenKulessa/DeviceCare-KI`. **Baseline:** original generated brand-board, logo and four-screen mockup approved in chat. The SVG assets here are **implementation-safe scalable redraws**, *not pixel-identical replacements of the original PNG renders*.

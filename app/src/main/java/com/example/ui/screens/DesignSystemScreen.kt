@@ -113,14 +113,14 @@ fun DesignSystemScreen(
             horizontalArrangement = Arrangement.spacedBy(16.dp),
           ) {
             Image(
-              painter = painterResource(id = R.drawable.devicecare_universe_emblem),
+              painter = painterResource(id = R.drawable.pocketdefend_logo),
               contentDescription = null,
               modifier = Modifier.size(68.dp).clip(CircleShape),
               contentScale = ContentScale.Crop,
             )
             Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
               Text(
-                text = "DeviceCare KI · Universe Design",
+                text = "PocketDefend · Universe Design",
                 style = MaterialTheme.typography.titleLarge,
                 color = MaterialTheme.colorScheme.onSurface,
               )
@@ -399,7 +399,7 @@ fun DesignSystemScreen(
         )
         Text(
           text =
-            "Alle Farben, Schriftgrößen und Ecken-Rundungen (${uiState.preferences.cornerStyle.label}) sind konsistent auf DeviceCare KI angewendet.",
+            "Alle Farben, Schriftgrößen und Ecken-Rundungen (${uiState.preferences.cornerStyle.label}) sind konsistent auf PocketDefend angewendet.",
           style = MaterialTheme.typography.bodyMedium,
           color = MaterialTheme.colorScheme.onSurfaceVariant,
         )

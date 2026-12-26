@@ -1,4 +1,4 @@
-# AGENTS.md — DeviceCare-KI repository execution policy
+# AGENTS.md — PocketDefend repository execution policy
 
 Version: MIGRATION-P0-1 | 2026-11-18. Scope: DeviceCare-KI only.
 
@@ -113,3 +113,8 @@ keinen neuen Required Check, Pflichtreport, Scheduler, Orchestrator oder
 Providerzugang und erteilt keine pauschale Merge-, Deploy-, Publishing- oder
 Kostenfreigabe. Lokale Geräte-, Review-, Release- und Sicherheitsbedingungen
 bleiben maßgeblich; fremde Repository-Regeln werden nicht importiert.
+
+
+## PocketDefend branding — E17
+
+PocketDefend is the current product display name. Preserve technical identifiers, signing, IAM project keys, historical evidence and required CI checks.

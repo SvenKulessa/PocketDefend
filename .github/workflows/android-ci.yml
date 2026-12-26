@@ -1,4 +1,4 @@
-name: DeviceCare-KI Android verification and signed internal APK
+name: PocketDefend Android verification and signed internal APK
 
 on:
   pull_request:
@@ -186,7 +186,7 @@ jobs:
       - name: Upload signed internal APK and evidence
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: devicecare-ki-internal-signed-debug-${{ github.sha }}
+          name: pocketdefend-internal-signed-debug-${{ github.sha }}
           if-no-files-found: error
           retention-days: 14
           path: |

@@ -1,18 +1,18 @@
-# Privacy policy – DeviceCare KI
+# Privacy policy – PocketDefend
 
 > **DRAFT NOTICE / RELEASE BLOCKED.** The legal publisher, postal address, privacy contact, legal-basis review, support-data retention and public HTTPS URL must be completed before any public upload. Text matches the in-app view, subject to final legal review.
 
-- Product: DeviceCare KI
+- Product: PocketDefend
 - Version: 2026-11-24
 - Public privacy URL: **Verify before release**
 
 ## 1. Controller and contact
 
-DeviceCare KI. Legal publisher, postal address and privacy contact: [TO BE COMPLETED BEFORE RELEASE]. This is a draft notice not yet approved for public store distribution.
+PocketDefend. Legal publisher, postal address and privacy contact: [TO BE COMPLETED BEFORE RELEASE]. This is a draft notice not yet approved for public store distribution.
 
 ## 2. Scope
 
-This notice covers the Android app DeviceCare KI. It describes all current on-device checks as well as the optional Cloud Notes and AI Advisor features.
+This notice covers the Android app PocketDefend. It describes all current on-device checks as well as the optional Cloud Notes and AI Advisor features.
 
 ## 3. On-device access and purpose
 
