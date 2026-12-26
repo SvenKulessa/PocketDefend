@@ -66,7 +66,7 @@ fun buildQuickNavigationEntries(): List<QuickNavEntry> =
     QuickNavEntry(
       id = "inspection",
       route = "inspection",
-      title = "Start & System-Übersicht",
+      title = "Start",
       plainSubtitle = "Speicher, Akku, Arbeitsspeicher und schneller Sicherheitsstart",
       icon = Icons.Filled.HealthAndSafety,
       isTopLevel = true,
@@ -74,7 +74,7 @@ fun buildQuickNavigationEntries(): List<QuickNavEntry> =
     QuickNavEntry(
       id = "apps",
       route = "apps",
-      title = "Alle Apps, System-Apps & Malware-Check",
+      title = "Apps",
       plainSubtitle = "Berechtigungen, Änderungen, Manipulationen und Firewall-Empfehlungen je App",
       icon = Icons.Filled.Apps,
       isTopLevel = true,
@@ -82,7 +82,7 @@ fun buildQuickNavigationEntries(): List<QuickNavEntry> =
     QuickNavEntry(
       id = "rethink_guide",
       route = "rethink_guide",
-      title = "Rethink Firewall, DNS & Netzwerk",
+      title = "Firewall-Empfehlungen",
       plainSubtitle = "Klare Einstellungsempfehlungen für Alltag, Datenschutz oder Verdachtsfall",
       icon = Icons.Filled.Dns,
       isTopLevel = true,
@@ -98,7 +98,7 @@ fun buildQuickNavigationEntries(): List<QuickNavEntry> =
     QuickNavEntry(
       id = "battery",
       route = "battery",
-      title = "Akku-Monitor & 20 %-Warnung",
+      title = "Akku-Monitor",
       plainSubtitle = "Live-Akkuzustand, Verlauf und Warnschwelle einstellen",
       icon = Icons.Filled.BatteryChargingFull,
       isTopLevel = false,
@@ -106,7 +106,7 @@ fun buildQuickNavigationEntries(): List<QuickNavEntry> =
     QuickNavEntry(
       id = "system_security",
       route = "system_security",
-      title = "System- & Sicherheitscheck",
+      title = "Systemcheck",
       plainSubtitle = "Android-Version, Sicherheitspatch und Geräteschutzstatus",
       icon = Icons.Filled.Security,
       isTopLevel = false,
@@ -114,7 +114,7 @@ fun buildQuickNavigationEntries(): List<QuickNavEntry> =
     QuickNavEntry(
       id = "ai_advisor",
       route = "ai_advisor",
-      title = "KI-Sicherheitsberater (Opt-in)",
+      title = "KI-Berater (Opt-in)",
       plainSubtitle = "Verständliche Erklärungen und Fragen rund um Geräteschutz",
       icon = Icons.Filled.AutoAwesome,
       isTopLevel = false,
@@ -130,7 +130,7 @@ fun buildQuickNavigationEntries(): List<QuickNavEntry> =
     QuickNavEntry(
       id = "design",
       route = "design",
-      title = "Design & Barrierefreiheit",
+      title = "Design",
       plainSubtitle = "Farben, Kontrast, Hell/Dunkel-Modus und kompakte Ansicht",
       icon = Icons.Filled.Palette,
       isTopLevel = true,
@@ -138,7 +138,7 @@ fun buildQuickNavigationEntries(): List<QuickNavEntry> =
     QuickNavEntry(
       id = "privacy_policy",
       route = "privacy_policy",
-      title = "Datenschutz & Transparenz",
+      title = "Datenschutzinfo",
       plainSubtitle = "Welche Daten lokal bleiben und warum keine versteckten Scans laufen",
       icon = Icons.Filled.PrivacyTip,
       isTopLevel = false,
@@ -239,7 +239,7 @@ fun QuickNavigationSheet(
                 color =
                   if (active) MaterialTheme.colorScheme.onPrimaryContainer
                   else MaterialTheme.colorScheme.onSurface,
-                maxLines = 1,
+                maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
               )
               Text(
