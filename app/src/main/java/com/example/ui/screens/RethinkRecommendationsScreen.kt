@@ -209,7 +209,7 @@ fun RethinkRecommendationsScreen(
               }
               Text(
                 text =
-                  "DNS und Protokoll hier einrichten. App-Empfehlungen sind eine separate Merkliste.",
+                  "DNS und Protokoll hier einrichten. Der lokale DNS-Dienst ist nur im internen Debug-Test nach deiner Zustimmung verfügbar. App-Empfehlungen bleiben eine separate Merkliste; fremde VPN-Einstellungen werden nicht automatisch verändert.",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSecondaryContainer,
               )
@@ -445,7 +445,7 @@ fun RethinkRecommendationsScreen(
               )
               Text(
                 text =
-                  "Eine Empfehlung oder ein Listentreffer belegt keinen Angriff. Die Einstellungen anderer VPNs können hier nicht bestätigt werden.",
+                  "Eine Empfehlung oder ein Listentreffer belegt keinen Angriff. Die Einstellungen anderer VPNs können hier nicht bestätigt werden; kontrolliere sie bei Bedarf in Android.",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onTertiaryContainer,
               )

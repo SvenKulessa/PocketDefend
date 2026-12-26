@@ -24,7 +24,7 @@ function document({ title, tabId, tabs, metric, status }) {
   }).join("");
   return `<!doctype html>
 <html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>${h(title)} – DeviceCare-KI</title>
+<title>${h(title)} – PocketDefend</title>
 <style>
 :root{font-family:system-ui,sans-serif;color-scheme:light dark}
 body{max-width:1100px;margin:auto;padding:clamp(12px,3vw,32px);line-height:1.5}
@@ -37,7 +37,7 @@ small{opacity:.8}
 strong{word-break:break-word}
 @media(max-width:420px){nav a{width:100%}}
 </style></head>
-<body><header><strong>DeviceCare-KI · Privates Control Center</strong>
+<body><header><strong>PocketDefend · Privates Control Center</strong>
 <p>Mandantengetrennte Ansichten · Keine automatische Geräte- oder Drive-Aktion</p></header>
 <nav aria-label="Control-Center-Reiter">${nav}</nav>
 <main><h1>${h(title)}</h1>

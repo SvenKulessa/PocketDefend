@@ -84,6 +84,7 @@ import com.example.cloud.CloudNotesViewModel
 import com.example.cloud.CloudValidationBounds
 import com.example.cloud.attemptAutoSignIn
 import com.example.cloud.authStateFlow
+import com.example.BuildConfig
 import com.example.cloud.onGoogleSignInClicked
 import com.example.cloud.signOutFromGoogle
 import com.example.ui.theme.MonoTokenTextStyle
@@ -106,6 +107,13 @@ fun CloudSyncScreen(
   auth: FirebaseAuth? = null,
 ) {
   BackHandler(onBack = onBack)
+  if (BuildConfig.OFFLINE_QA) {
+    Column(modifier = modifier.fillMaxSize().padding(24.dp)) {
+      Text("PocketDefend QA: Cloud-Sync und Anmeldung deaktiviert.")
+      Button(onClick = onBack) { Text("Zurück") }
+    }
+    return
+  }
 
   val context = LocalContext.current
   val scope = rememberCoroutineScope()

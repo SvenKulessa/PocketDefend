@@ -38,6 +38,9 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -66,7 +69,7 @@ fun buildQuickNavigationEntries(): List<QuickNavEntry> =
     QuickNavEntry(
       id = "inspection",
       route = "inspection",
-      title = "Start & System-Übersicht",
+      title = "Start",
       plainSubtitle = "Speicher, Akku, Arbeitsspeicher und schneller Sicherheitsstart",
       icon = Icons.Filled.HealthAndSafety,
       isTopLevel = true,
@@ -74,7 +77,7 @@ fun buildQuickNavigationEntries(): List<QuickNavEntry> =
     QuickNavEntry(
       id = "apps",
       route = "apps",
-      title = "Alle Apps, System-Apps & Malware-Check",
+      title = "Apps",
       plainSubtitle = "Berechtigungen, Änderungen, Manipulationen und Firewall-Empfehlungen je App",
       icon = Icons.Filled.Apps,
       isTopLevel = true,
@@ -83,7 +86,7 @@ fun buildQuickNavigationEntries(): List<QuickNavEntry> =
       id = "rethink_guide",
       route = "rethink_guide",
       title = "Firewall",
-      plainSubtitle = "Schutzstufe, DNS und manuelle Empfehlungen",
+      plainSubtitle = "Lokaler DNS-Test (nur Debug), Schutzstufen und Empfehlungen",
       icon = Icons.Filled.Dns,
       isTopLevel = true,
     ),
@@ -98,7 +101,7 @@ fun buildQuickNavigationEntries(): List<QuickNavEntry> =
     QuickNavEntry(
       id = "battery",
       route = "battery",
-      title = "Akku-Monitor & 20 %-Warnung",
+      title = "Akku-Monitor",
       plainSubtitle = "Live-Akkuzustand, Verlauf und Warnschwelle einstellen",
       icon = Icons.Filled.BatteryChargingFull,
       isTopLevel = false,
@@ -106,7 +109,7 @@ fun buildQuickNavigationEntries(): List<QuickNavEntry> =
     QuickNavEntry(
       id = "system_security",
       route = "system_security",
-      title = "System- & Sicherheitscheck",
+      title = "Systemcheck",
       plainSubtitle = "Android-Version, Sicherheitspatch und Geräteschutzstatus",
       icon = Icons.Filled.Security,
       isTopLevel = false,
@@ -114,7 +117,7 @@ fun buildQuickNavigationEntries(): List<QuickNavEntry> =
     QuickNavEntry(
       id = "ai_advisor",
       route = "ai_advisor",
-      title = "KI-Sicherheitsberater (Opt-in)",
+      title = "KI-Berater (Opt-in)",
       plainSubtitle = "Verständliche Erklärungen und Fragen rund um Geräteschutz",
       icon = Icons.Filled.AutoAwesome,
       isTopLevel = false,
@@ -130,15 +133,15 @@ fun buildQuickNavigationEntries(): List<QuickNavEntry> =
     QuickNavEntry(
       id = "design",
       route = "design",
-      title = "Design & Barrierefreiheit",
+      title = "Design",
       plainSubtitle = "Farben, Kontrast, Hell/Dunkel-Modus und kompakte Ansicht",
       icon = Icons.Filled.Palette,
-      isTopLevel = true,
+      isTopLevel = false,
     ),
     QuickNavEntry(
       id = "privacy_policy",
       route = "privacy_policy",
-      title = "Datenschutz & Transparenz",
+      title = "Datenschutzinfo",
       plainSubtitle = "Welche Daten lokal bleiben und warum keine versteckten Scans laufen",
       icon = Icons.Filled.PrivacyTip,
       isTopLevel = false,
@@ -153,7 +156,7 @@ fun QuickNavigationSheet(
   onDismiss: () -> Unit,
 ) {
   val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-  val entries = buildQuickNavigationEntries()
+  val entries = remember { buildQuickNavigationEntries() }
 
   ModalBottomSheet(
     onDismissRequest = onDismiss,
@@ -162,7 +165,7 @@ fun QuickNavigationSheet(
     modifier = Modifier.testTag("quick_nav_sheet"),
   ) {
     LazyColumn(
-      modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+      modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp).testTag("quick_nav_list"),
       contentPadding = PaddingValues(bottom = 28.dp),
       verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
@@ -172,34 +175,35 @@ fun QuickNavigationSheet(
           verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
           Image(
-            painter = painterResource(id = R.drawable.img_devicecare_ki_brand),
+            painter = painterResource(id = R.drawable.pocketdefend_logo),
             contentDescription = stringResource(R.string.brand_logo_description),
             contentScale = ContentScale.Fit,
             modifier = Modifier.widthIn(max = 200.dp).heightIn(min = 36.dp, max = 48.dp),
           )
           Text(
-            text = "Schnell-Navigation",
+            text = "Weitere Funktionen",
             style = MaterialTheme.typography.headlineSmall,
             color = MaterialTheme.colorScheme.onSurface,
             modifier = Modifier.semantics { heading() },
           )
           Text(
             text =
-              "Wähle direkt den gewünschten Bereich — verständlich erklärt und ohne Suchen erreichbar.",
+              "Zusätzliche Funktionen und Einstellungen.",
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
           )
         }
       }
 
-      items(entries, key = { it.id }) { entry ->
+      items(entries.filterNot { it.isTopLevel }, key = { it.id }) { entry ->
         val active = currentRoute == entry.route
         Card(
           modifier =
             Modifier.fillMaxWidth()
               .clip(MaterialTheme.shapes.large)
               .minimumInteractiveComponentSize()
-              .clickable { onSelectEntry(entry) }
+              .clickable(role = Role.Button) { onSelectEntry(entry) }
+              .semantics { selected = active }
               .testTag("quick_nav_item_${entry.id}"),
           shape = MaterialTheme.shapes.large,
           colors =
@@ -239,8 +243,6 @@ fun QuickNavigationSheet(
                 color =
                   if (active) MaterialTheme.colorScheme.onPrimaryContainer
                   else MaterialTheme.colorScheme.onSurface,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
               )
               Text(
                 text = entry.plainSubtitle,
@@ -254,7 +256,7 @@ fun QuickNavigationSheet(
             }
             Icon(
               imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
-              contentDescription = "${entry.title} öffnen",
+              contentDescription = null,
               tint =
                 if (active) MaterialTheme.colorScheme.onPrimaryContainer
                 else MaterialTheme.colorScheme.onSurfaceVariant,

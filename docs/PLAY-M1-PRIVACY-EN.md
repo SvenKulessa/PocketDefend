@@ -1,18 +1,18 @@
-# Privacy policy – DeviceCare KI
+# Privacy policy – PocketDefend
 
 > **DRAFT NOTICE / RELEASE BLOCKED.** The legal publisher, postal address, privacy contact, legal-basis review, support-data retention and public HTTPS URL must be completed before any public upload. Text matches the in-app view, subject to final legal review.
 
-- Product: DeviceCare KI
-- Version: 2026-12-12
+- Product: PocketDefend
+- Version: 2026-12-26
 - Public privacy URL: **Verify before release**
 
 ## 1. Controller and contact
 
-DeviceCare KI. Legal publisher, postal address and privacy contact: [TO BE COMPLETED BEFORE RELEASE]. This is a draft notice not yet approved for public store distribution.
+PocketDefend. Legal publisher, postal address and privacy contact: [TO BE COMPLETED BEFORE RELEASE]. This is a draft notice not yet approved for public store distribution.
 
 ## 2. Scope
 
-This notice covers the Android app DeviceCare KI. It describes all current on-device checks as well as the optional Cloud Notes and AI Advisor features.
+This notice covers the Android app PocketDefend. It describes all current on-device checks as well as the optional Cloud Notes and AI Advisor features.
 
 ## 3. On-device access and purpose
 
@@ -32,7 +32,7 @@ Network access is used solely for online features you explicitly start: optional
 
 ## 7. Permissions and security
 
-No access to the camera, microphone, location, contacts or accessibility services. The internal DNS VPN requires separate approval and Android consent. It processes DNS names locally, checks network state and runs as a foreground service you can stop. No automatic blocking without service approval. Android 13 and later request notification permission for optional battery or firewall alerts. No remote push provider receives firewall events.
+No access to the camera, microphone, location, contacts or accessibility services. The DNS VPN is available only in the internal debug build and requires separate approval and Android consent. QA and release contain no VPN service. It processes DNS names locally, checks network state and runs as a foreground service you can stop. No automatic blocking without service approval. Android 13 and later request notification permission for optional battery or firewall alerts. No remote push provider receives firewall events.
 
 ## 8. Legal basis and rights
 

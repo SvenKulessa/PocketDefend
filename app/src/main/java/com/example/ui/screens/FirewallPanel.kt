@@ -25,6 +25,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
+import com.example.BuildConfig
 import com.example.security.firewall.*
 import kotlinx.coroutines.*
 
@@ -253,25 +254,29 @@ private fun BulletinAndDiagnostics() {
   Label("Android-Sicherheit")
   Text("Stand 12/2026 · Android 15 ist unter anderem bei Medienverarbeitung und Systemdiensten in den Update-Hinweisen aufgeführt. DNS-Sperren ersetzen kein Systemupdate.")
   Text("EoP = Rechteausweitung · RCE = Codeausführung aus der Ferne · ID = Datenoffenlegung · DoS = Dienstausfall.")
-  OutlinedButton(enabled = !busy, onClick = { lookup = true }) { Text("Monatsbulletin abrufen") }
-  if (lookup) Confirm("Öffentliche Hinweise laden?", "Google (source.android.com) sieht deine IP und die Anfrage für den aktuellen oder vorherigen Monat. Keine Gerätebefunde oder Protokolle werden angehängt.", "Abrufen", { lookup = false }) {
-    lookup = false
-    notice = null
-    result = ""
-    busy = true
-    scope.launch {
-      try { notice = withContext(Dispatchers.IO) { AndroidBulletin.lookup() } }
-      catch (_: Exception) { result = "Kein verifizierbares Bulletin abrufbar. Aktualität offen." }
-      finally { busy = false }
+  if (!BuildConfig.OFFLINE_QA) {
+    OutlinedButton(enabled = !busy, onClick = { lookup = true }) { Text("Monatsbulletin abrufen") }
+    if (lookup) Confirm("Öffentliche Hinweise laden?", "Google (source.android.com) sieht deine IP und die Anfrage für den aktuellen oder vorherigen Monat. Keine Gerätebefunde oder Protokolle werden angehängt.", "Abrufen", { lookup = false }) {
+      lookup = false
+      notice = null
+      result = ""
+      busy = true
+      scope.launch {
+        try { notice = withContext(Dispatchers.IO) { AndroidBulletin.lookup() } }
+        catch (_: Exception) { result = "Kein verifizierbares Bulletin abrufbar. Aktualität offen." }
+        finally { busy = false }
+      }
     }
+    notice?.let { Text(it.summary() + ". Die Angaben belegen keine Betroffenheit deines Geräts.") }
+    TextButton(onClick = {
+      try {
+        val source = notice?.url() ?: AndroidBulletin.INDEX
+        context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(source)))
+      } catch (_: Exception) { result = "Browser nicht verfügbar." }
+    }) { Text("Android-Quelle im Browser öffnen") }
+  } else {
+    Text("Offline-QA: kein Online-Bulletin oder Browser-Aufruf.")
   }
-  notice?.let { Text(it.summary() + ". Die Angaben belegen keine Betroffenheit deines Geräts.") }
-  TextButton(onClick = {
-    try {
-      val source = notice?.url() ?: AndroidBulletin.INDEX
-      context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(source)))
-    } catch (_: Exception) { result = "Browser nicht verfügbar." }
-  }) { Text("Android-Quelle im Browser öffnen") }
   OutlinedButton(enabled = !busy, onClick = {
     report = FirewallReport.snapshot(Build.VERSION.SDK_INT, notice)
   }) { Text("Diagnose ansehen und senden") }

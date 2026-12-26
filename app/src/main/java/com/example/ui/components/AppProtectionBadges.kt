@@ -837,7 +837,7 @@ private fun LocalPostureDisclaimerRow(appName: String) {
     )
     Text(
       text =
-        "Hinweis: $appName wurde lokal bewertet (kein Malware-Beweis; DeviceCare KI ändert keine fremden VPN-Regeln automatisch).",
+        "Hinweis: $appName wurde lokal bewertet (kein Malware-Beweis; PocketDefend ändert keine fremden VPN-Regeln automatisch).",
       style = MaterialTheme.typography.labelSmall,
       color = MaterialTheme.colorScheme.onSurfaceVariant,
     )

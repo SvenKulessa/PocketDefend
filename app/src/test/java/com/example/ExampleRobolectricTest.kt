@@ -45,7 +45,7 @@ class ExampleRobolectricTest {
   fun `read string from context`() {
     val context = ApplicationProvider.getApplicationContext<Context>()
     val appName = context.getString(R.string.app_name)
-    assertEquals("DeviceCare KI", appName)
+    assertEquals("PocketDefend", appName)
   }
 
   @Test
@@ -97,16 +97,25 @@ class ExampleRobolectricTest {
 
     composeTestRule.onNodeWithTag("nav_design").performClick()
     composeTestRule.waitForIdle()
+    composeTestRule.onNodeWithTag("quick_nav_sheet").assertExists()
+    composeTestRule.onNodeWithTag("quick_nav_item_inspection").assertDoesNotExist()
+    composeTestRule.onNodeWithTag("quick_nav_list").performScrollToNode(hasTestTag("quick_nav_item_design"))
+    composeTestRule.onNodeWithTag("quick_nav_item_design").performClick()
+    composeTestRule.waitForIdle()
+    composeTestRule.onNodeWithTag("quick_nav_sheet").assertDoesNotExist()
   }
 
   @Test
   fun `battery dashboard opens from inspection hero displays cards and navigates back`() {
     composeTestRule.waitForIdle()
-    composeTestRule.onNodeWithTag("open_battery_monitor_button").performClick()
+    composeTestRule.onNodeWithTag("open_battery_monitor_button").performScrollTo().performClick()
     composeTestRule.waitForIdle()
 
     composeTestRule.onNodeWithTag("battery_dashboard_screen").assertExists()
     composeTestRule.onNodeWithTag("battery_level_card").assertExists()
+    composeTestRule
+      .onNodeWithTag("battery_dashboard_list")
+      .performScrollToNode(hasTestTag("remaining_time_card"))
     composeTestRule.onNodeWithTag("remaining_time_card").assertExists()
     composeTestRule
       .onNodeWithTag("battery_dashboard_list")

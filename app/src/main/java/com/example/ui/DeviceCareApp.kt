@@ -1,5 +1,6 @@
 package com.example.ui
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Row
@@ -10,6 +11,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Apps
@@ -41,12 +44,15 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
@@ -59,6 +65,7 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import com.example.BuildConfig
 import com.example.R
 import com.example.ai.AiAdvisorViewModel
 import com.example.ui.components.QuickNavigationSheet
@@ -238,6 +245,22 @@ fun DeviceCareApp(
           containerColor = Color.Transparent,
           contentWindowInsets = WindowInsets.safeDrawing,
           snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
+          topBar = {
+            if (BuildConfig.OFFLINE_QA) {
+              val context = LocalContext.current
+              val logo = context.resources.getIdentifier("pocketdefend_logo", "drawable", context.packageName)
+              Row(
+                modifier = Modifier.statusBarsPadding().padding(horizontal = 16.dp, vertical = 6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+              ) {
+                if (logo != 0) {
+                  Image(painter = painterResource(logo), contentDescription = "PocketDefend Logo",
+                    modifier = Modifier.size(64.dp).testTag("offline_qa_brand_logo"))
+                }
+                Text("PocketDefend QA · Offline", modifier = Modifier.padding(start = 12.dp))
+              }
+            }
+          },
           bottomBar = {
             if (!useNavRail && showBottomOrRailNav) {
               NavigationBar(
@@ -247,17 +270,20 @@ fun DeviceCareApp(
                 topLevelDestinations.forEach { dest ->
                   val selected =
                     currentDestination?.hierarchy?.any { it.route == dest.route } == true
-                  val label = stringResource(dest.labelRes)
+                  val label = if (dest.route == Routes.ROUTE_DESIGN) "Mehr" else stringResource(dest.labelRes)
                   NavigationBarItem(
                     selected = selected,
-                    onClick = { navigateTopLevel(dest.route) },
+                    onClick = {
+                      if (dest.route == Routes.ROUTE_DESIGN) showQuickNavSheet = true
+                      else if (!selected) navigateTopLevel(dest.route)
+                    },
                     icon = {
                       Icon(
                         imageVector = if (selected) dest.selectedIcon else dest.unselectedIcon,
-                        contentDescription = label,
+                        contentDescription = null,
                       )
                     },
-                    label = { Text(text = label, maxLines = 1) },
+                    label = { Text(text = label, maxLines = 2) },
                     modifier =
                       Modifier.testTag(dest.testTag).semantics {
                         stateDescription = if (selected) "Ausgewählt" else "Nicht ausgewählt"
@@ -278,17 +304,20 @@ fun DeviceCareApp(
                 topLevelDestinations.forEach { dest ->
                   val selected =
                     currentDestination?.hierarchy?.any { it.route == dest.route } == true
-                  val label = stringResource(dest.labelRes)
+                  val label = if (dest.route == Routes.ROUTE_DESIGN) "Mehr" else stringResource(dest.labelRes)
                   NavigationRailItem(
                     selected = selected,
-                    onClick = { navigateTopLevel(dest.route) },
+                    onClick = {
+                      if (dest.route == Routes.ROUTE_DESIGN) showQuickNavSheet = true
+                      else if (!selected) navigateTopLevel(dest.route)
+                    },
                     icon = {
                       Icon(
                         imageVector = if (selected) dest.selectedIcon else dest.unselectedIcon,
-                        contentDescription = label,
+                        contentDescription = null,
                       )
                     },
-                    label = { Text(text = label, maxLines = 1) },
+                    label = { Text(text = label, maxLines = 2) },
                     modifier =
                       Modifier.testTag(dest.testTag).semantics {
                         stateDescription = if (selected) "Ausgewählt" else "Nicht ausgewählt"
@@ -384,6 +413,7 @@ fun DeviceCareApp(
                       pulsePlanet(UniverseDiagnosticCategory.SYSTEM_HEALTH)
                       viewModel.scanOwnAppStorageCaches()
                     },
+                    onReleaseDiagnosticMemory = { viewModel.releaseOwnDiagnosticMemory() },
                     onClearStorageCacheItem = { item ->
                       performHaptic()
                       viewModel.clearOwnAppCacheItem(item)
@@ -417,11 +447,15 @@ fun DeviceCareApp(
                     onSendPrompt = { prompt ->
                       performHaptic()
                       pulsePlanet(UniverseDiagnosticCategory.AI_ADVISOR)
-                      aiAdvisorViewModel.sendPrompt(
-                        rawPrompt = prompt,
-                        batterySnapshot = uiState.batterySnapshot,
-                        appsScanResult = uiState.installedAppsScanResult,
-                      )
+                      if (BuildConfig.OFFLINE_QA) {
+                        showMessage("Offline-QA: KI-Dienste deaktiviert.")
+                      } else {
+                        aiAdvisorViewModel.sendPrompt(
+                          rawPrompt = prompt,
+                          batterySnapshot = uiState.batterySnapshot,
+                          appsScanResult = uiState.installedAppsScanResult,
+                        )
+                      }
                     },
                     onToggleContext = {
                       performHaptic()
@@ -463,10 +497,14 @@ fun DeviceCareApp(
                     onAnalyzePostureWithGemini = { summaryReport ->
                       performHaptic()
                       pulsePlanet(UniverseDiagnosticCategory.AI_ADVISOR)
-                      aiAdvisorViewModel.generatePostureNextSteps(
-                        summaryReport = summaryReport,
-                        batterySnapshot = uiState.batterySnapshot,
-                      )
+                      if (BuildConfig.OFFLINE_QA) {
+                        showMessage("Offline-QA: KI-Dienste deaktiviert.")
+                      } else {
+                        aiAdvisorViewModel.generatePostureNextSteps(
+                          summaryReport = summaryReport,
+                          batterySnapshot = uiState.batterySnapshot,
+                        )
+                      }
                     },
                     onClearPostureNextSteps = {
                       performHaptic()
@@ -511,7 +549,11 @@ fun DeviceCareApp(
                     onAnalyzePrivacy = {
                       performHaptic()
                       pulsePlanet(UniverseDiagnosticCategory.AI_ADVISOR)
-                      aiAdvisorViewModel.analyzePermissionsPrivacy(uiState.installedAppsScanResult)
+                      if (BuildConfig.OFFLINE_QA) {
+                        showMessage("Offline-QA: KI-Dienste deaktiviert.")
+                      } else {
+                        aiAdvisorViewModel.analyzePermissionsPrivacy(uiState.installedAppsScanResult)
+                      }
                     },
                     onClearPrivacyAnalysis = {
                       performHaptic()

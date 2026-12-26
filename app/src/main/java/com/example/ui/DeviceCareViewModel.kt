@@ -735,7 +735,7 @@ class DeviceCareViewModel(application: Application) : AndroidViewModel(applicati
    * externalCacheDir, eigene Dateien). Startet erst nach explizitem Nutzertipp.
    */
   fun scanOwnAppStorageCaches() {
-    if (storageAnalysisScanningFlow.value) return
+    if (storageAnalysisScanningFlow.value || clearingStorageItemIdFlow.value != null) return
     storageAnalysisScanningFlow.value = true
 
     viewModelScope.launch {
@@ -764,7 +764,7 @@ class DeviceCareViewModel(application: Application) : AndroidViewModel(applicati
   }
 
   fun clearOwnAppCacheItem(item: StorageCacheItem) {
-    if (clearingStorageItemIdFlow.value != null) return
+    if (clearingStorageItemIdFlow.value != null || storageAnalysisScanningFlow.value) return
     clearingStorageItemIdFlow.value = item.id
 
     viewModelScope.launch {
@@ -787,6 +787,15 @@ class DeviceCareViewModel(application: Application) : AndroidViewModel(applicati
         clearingStorageItemIdFlow.value = null
       }
     }
+  }
+
+  fun releaseOwnDiagnosticMemory(): Boolean {
+    if (inspectionInProgressFlow.value || storageAnalysisScanningFlow.value ||
+      clearingStorageItemIdFlow.value != null) return false
+    inspectionResultFlow.value = null
+    storageAnalysisResultFlow.value = null
+    isStaleFlow.value = false
+    return true
   }
 
   fun updateAppSearchQuery(query: String) {

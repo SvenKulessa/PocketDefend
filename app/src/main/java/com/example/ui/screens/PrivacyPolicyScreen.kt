@@ -34,13 +34,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.example.R
-import java.util.Locale
 
 /** Bundled offline privacy notice. Keep in sync with docs/PLAY-M1-PRIVACY-{DE,EN}.md. */
 private data class PrivacySection(val tag: String, val title: String, val body: String)
@@ -51,12 +51,12 @@ private fun privacySections(isGerman: Boolean): List<PrivacySection> =
       PrivacySection(
         "controller",
         "1. Verantwortlicher und Kontakt",
-        "DeviceCare KI. Rechtlicher Herausgeber, ladungsfähige Anschrift und Datenschutzkontakt: [VOR FREIGABE EINTRAGEN]. Dies ist eine Vorabfassung, noch nicht für den öffentlichen Store-Vertrieb freigegeben.",
+        "PocketDefend. Rechtlicher Herausgeber, ladungsfähige Anschrift und Datenschutzkontakt: [VOR FREIGABE EINTRAGEN]. Dies ist eine Vorabfassung, noch nicht für den öffentlichen Store-Vertrieb freigegeben.",
       ),
       PrivacySection(
         "scope",
         "2. Geltungsbereich",
-        "Diese Erklärung gilt für die Android-App DeviceCare KI. Sie beschreibt alle aktuellen lokalen Geräteprüfungen sowie die optional aktivierbaren Cloud-Notizen und die KI-Beratung.",
+        "Diese Erklärung gilt für die Android-App PocketDefend. Sie beschreibt alle aktuellen lokalen Geräteprüfungen sowie die optional aktivierbaren Cloud-Notizen und die KI-Beratung.",
       ),
       PrivacySection(
         "access",
@@ -81,7 +81,7 @@ private fun privacySections(isGerman: Boolean): List<PrivacySection> =
       PrivacySection(
         "permission",
         "7. Berechtigungen und Sicherheit",
-        "Kein Zugriff auf Kamera, Mikrofon, Standort, Kontakte oder Bedienungshilfen. Das interne DNS-VPN benötigt eine gesonderte Freigabe und eine Android-Bestätigung. Es verarbeitet DNS-Namen lokal, nutzt den Netzwerkstatus und läuft als stoppbarer Vordergrunddienst. Ohne Dienstfreigabe erfolgt keine automatische Sperre. Android 13 und neuer fragt für freiwillige Akku- oder Firewall-Warnungen nach einer Mitteilungsberechtigung. Es gibt keinen externen Push-Dienst für Firewall-Treffer.",
+        "Kein Zugriff auf Kamera, Mikrofon, Standort, Kontakte oder Bedienungshilfen. Das nur im internen Debug-Test verfügbare DNS-VPN benötigt eine gesonderte Freigabe und eine Android-Bestätigung. QA und Release enthalten keinen VPN-Dienst. Es verarbeitet DNS-Namen lokal, nutzt den Netzwerkstatus und läuft als stoppbarer Vordergrunddienst. Ohne Dienstfreigabe erfolgt keine automatische Sperre. Android 13 und neuer fragt für freiwillige Akku- oder Firewall-Warnungen nach einer Mitteilungsberechtigung. Es gibt keinen externen Push-Dienst für Firewall-Treffer.",
       ),
       PrivacySection(
         "legal",
@@ -96,7 +96,7 @@ private fun privacySections(isGerman: Boolean): List<PrivacySection> =
       PrivacySection(
         "updates",
         "10. Änderungen dieser Erklärung",
-        "Fassung: 12.12.2026 – Vorabfassung. Bei Änderungen am Funktionsumfang, an Datenflüssen oder Speicherfristen werden diese Erklärung und die In-App-Ansicht gemeinsam aktualisiert. Vor einer öffentlichen Veröffentlichung wird eine frei erreichbare HTTPS-Datenschutzseite bereitgestellt.",
+        "Fassung: 26.12.2026 – Vorabfassung. Bei Änderungen am Funktionsumfang, an Datenflüssen oder Speicherfristen werden diese Erklärung und die In-App-Ansicht gemeinsam aktualisiert. Vor einer öffentlichen Veröffentlichung wird eine frei erreichbare HTTPS-Datenschutzseite bereitgestellt.",
       ),
     )
   } else {
@@ -104,12 +104,12 @@ private fun privacySections(isGerman: Boolean): List<PrivacySection> =
       PrivacySection(
         "controller",
         "1. Controller and contact",
-        "DeviceCare KI. Legal publisher, postal address and privacy contact: [TO BE COMPLETED BEFORE RELEASE]. This is a draft notice not yet approved for public store distribution.",
+        "PocketDefend. Legal publisher, postal address and privacy contact: [TO BE COMPLETED BEFORE RELEASE]. This is a draft notice not yet approved for public store distribution.",
       ),
       PrivacySection(
         "scope",
         "2. Scope",
-        "This notice covers the Android app DeviceCare KI. It describes all current on-device checks as well as the optional Cloud Notes and AI Advisor features.",
+        "This notice covers the Android app PocketDefend. It describes all current on-device checks as well as the optional Cloud Notes and AI Advisor features.",
       ),
       PrivacySection(
         "access",
@@ -134,7 +134,7 @@ private fun privacySections(isGerman: Boolean): List<PrivacySection> =
       PrivacySection(
         "permission",
         "7. Permissions and security",
-        "No access to the camera, microphone, location, contacts or accessibility services. The internal DNS VPN requires separate approval and Android consent. It processes DNS names locally, checks network state and runs as a foreground service you can stop. No automatic blocking without service approval. Android 13 and later request notification permission for optional battery or firewall alerts. No remote push provider receives firewall events.",
+        "No access to the camera, microphone, location, contacts or accessibility services. The DNS VPN is available only in the internal debug build and requires separate approval and Android consent. QA and release contain no VPN service. It processes DNS names locally, checks network state and runs as a foreground service you can stop. No automatic blocking without service approval. Android 13 and later request notification permission for optional battery or firewall alerts. No remote push provider receives firewall events.",
       ),
       PrivacySection(
         "legal",
@@ -149,7 +149,7 @@ private fun privacySections(isGerman: Boolean): List<PrivacySection> =
       PrivacySection(
         "updates",
         "10. Changes to this policy",
-        "Version: 12 December 2026 – draft notice. Changes to features, data flows, or retention require updating this notice and the in-app view together. A publicly accessible HTTPS privacy page will be provided before public distribution.",
+        "Version: 26 December 2026 – draft notice. Changes to features, data flows, or retention require updating this notice and the in-app view together. A publicly accessible HTTPS privacy page will be provided before public distribution.",
       ),
     )
   }
@@ -161,7 +161,7 @@ fun PrivacyPolicyScreen(
   modifier: Modifier = Modifier,
 ) {
   BackHandler(onBack = onBack)
-  val german = Locale.getDefault().language.equals("de", ignoreCase = true)
+  val german = LocalConfiguration.current.locales[0].language.equals("de", ignoreCase = true)
   val sections = privacySections(german)
 
   Scaffold(
