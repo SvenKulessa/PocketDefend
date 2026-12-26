@@ -413,6 +413,7 @@ fun DeviceCareApp(
                       pulsePlanet(UniverseDiagnosticCategory.SYSTEM_HEALTH)
                       viewModel.scanOwnAppStorageCaches()
                     },
+                    onReleaseDiagnosticMemory = { viewModel.releaseOwnDiagnosticMemory() },
                     onClearStorageCacheItem = { item ->
                       performHaptic()
                       viewModel.clearOwnAppCacheItem(item)

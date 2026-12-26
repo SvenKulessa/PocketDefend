@@ -124,6 +124,7 @@ fun InspectionScreen(
   onRefreshBatteryTrend: (() -> Unit)? = null,
   onScanStorageCaches: () -> Unit = {},
   onClearStorageCacheItem: (StorageCacheItem) -> Unit = {},
+  onReleaseDiagnosticMemory: (() -> Boolean)? = null,
 ) {
   val context = LocalContext.current
   val compact = uiState.preferences.compactDensity
@@ -231,6 +232,7 @@ fun InspectionScreen(
             clearingItemId = uiState.clearingStorageItemId,
             onStartStorageScan = onScanStorageCaches,
             onClearCacheItem = onClearStorageCacheItem,
+            onReleaseDiagnosticMemory = onReleaseDiagnosticMemory,
             onOpenSystemStorageSettings = {
               launchSettings(
                 Intent(Settings.ACTION_INTERNAL_STORAGE_SETTINGS),
