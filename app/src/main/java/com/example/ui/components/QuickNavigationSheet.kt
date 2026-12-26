@@ -51,7 +51,6 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.R
 
@@ -165,7 +164,7 @@ fun QuickNavigationSheet(
     modifier = Modifier.testTag("quick_nav_sheet"),
   ) {
     LazyColumn(
-      modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+      modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp).testTag("quick_nav_list"),
       contentPadding = PaddingValues(bottom = 28.dp),
       verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
