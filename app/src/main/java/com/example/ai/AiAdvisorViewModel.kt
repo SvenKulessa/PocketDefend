@@ -67,7 +67,7 @@ class AiAdvisorViewModel internal constructor(
       systemInstruction =
         content {
           text(
-            "Du bist der integrierte KI-Berater von DeviceCare KI für Android-Smartphones. " +
+            "Du bist der integrierte KI-Berater von PocketDefend für Android-Smartphones. " +
               "Beantworte Fragen zu Android-Akku-Telemetrie, Energiespareinstellungen, " +
               "Laufzeitberechtigungen (z. B. Kamera, Standort, Mikrofon) und Gerätesicherheit " +
               "präzise, sachlich und auf Deutsch. Erfinde niemals Messwerte oder Diagnose-Scores."

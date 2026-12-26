@@ -283,7 +283,7 @@ fun InspectionScreen(
                 onOpenAppSettings = {
                   launchSettings(
                     ownAppSettings(context.packageName),
-                    "Öffne in den Einstellungen Apps → DeviceCare KI.",
+                    "Öffne in den Einstellungen Apps → PocketDefend.",
                   )
                 },
               )
@@ -406,7 +406,7 @@ private fun InspectionHeader(
       verticalAlignment = Alignment.CenterVertically,
     ) {
       Image(
-        painter = painterResource(id = R.drawable.img_devicecare_ki_brand),
+        painter = painterResource(id = R.drawable.pocketdefend_logo),
         contentDescription = stringResource(R.string.brand_logo_description),
         contentScale = ContentScale.Fit,
         modifier =
@@ -475,7 +475,7 @@ private fun InspectionHeader(
             modifier = Modifier.size(14.dp),
           )
           Text(
-            text = "DeviceCare KI · lokaler Schutzmodus",
+            text = "PocketDefend · lokaler Schutzmodus",
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.onPrimaryContainer,
           )
@@ -483,7 +483,7 @@ private fun InspectionHeader(
       }
 
       Text(
-        text = "DeviceCare KI",
+        text = "PocketDefend",
         style = MaterialTheme.typography.headlineLarge,
         color = MaterialTheme.colorScheme.onBackground,
         modifier = Modifier.semantics { heading() },
@@ -519,7 +519,7 @@ private fun HeroInspectionCard(
       modifier = Modifier.fillMaxWidth().heightIn(min = if (compact) 232.dp else 264.dp)
     ) {
       Image(
-        painter = painterResource(id = R.drawable.devicecare_universe_hero),
+        painter = painterResource(id = R.drawable.pocketdefend_logo),
         contentDescription = stringResource(R.string.hero_title),
         modifier = Modifier.matchParentSize(),
         contentScale = ContentScale.Crop,

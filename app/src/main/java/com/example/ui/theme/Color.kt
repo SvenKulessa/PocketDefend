@@ -9,7 +9,7 @@ enum class ThemePalette(
   val displayName: String,
   val tagline: String,
 ) {
-  UNIVERSE("DeviceCare KI · Universe", "Standard · Space Navy, Plasma Cyan, Starlight Gold"),
+  UNIVERSE("PocketDefend · Universe", "Standard · Space Navy, Plasma Cyan, Starlight Gold"),
   TERRAKOTTA("Terrakotta Studio", "Warmes Ziegelrot & Sand"),
   KOBALT("Kobalt Editorial", "Präzises Blau & Alabaster"),
   SALBEI("Salbei & Stein", "Ruhiges Grün & Kreide"),
@@ -252,7 +252,7 @@ private val ObsidianDark =
     outlineVariant = Color(0xFF443F35),
   )
 
-/** Approved DeviceCare KI Universe palette v1.0 — docs/brand/APPROVED-UNIVERSE-V1.md. */
+/** Approved PocketDefend Universe palette v1.0 — docs/brand/APPROVED-UNIVERSE-V1.md. */
 object UniverseBrand {
   val Navy = Color(0xFF0B1435)
   val Gold = Color(0xFFF5C24B)

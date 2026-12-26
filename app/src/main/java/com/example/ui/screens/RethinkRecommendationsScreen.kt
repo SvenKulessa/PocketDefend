@@ -200,7 +200,7 @@ fun RethinkRecommendationsScreen(
               )
               Text(
                 text =
-                  "DeviceCare KI verändert keine VPN- oder Rethink-Einstellungen automatisch. " +
+                  "PocketDefend verändert keine VPN- oder Rethink-Einstellungen automatisch. " +
                     "Wähle dein gewünschtes Sicherheitsprofil und übertrage die passenden Firewall-, " +
                     "DNS- und Netzwerk-Schalter direkt in Rethink oder den Android-VPN-Einstellungen.",
                 style = MaterialTheme.typography.bodySmall,
@@ -438,7 +438,7 @@ fun RethinkRecommendationsScreen(
               )
               Text(
                 text =
-                  "DeviceCare KI liest keine laufenden Rethink-Regeln direkt aus dem VPN-Speicher. " +
+                  "PocketDefend liest keine laufenden Rethink-Regeln direkt aus dem VPN-Speicher. " +
                     "Ob Always-on VPN und DNS-Filter aktiv sind, bleibt ohne deine Prüfung in Rethink " +
                     "oder den Android-VPN-Einstellungen lokal unbestätigt.",
                 style = MaterialTheme.typography.bodySmall,

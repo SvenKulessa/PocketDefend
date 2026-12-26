@@ -1,5 +1,5 @@
-# DeviceCare-KI Control Center: private profile + B2B/Enterprise
-Implementation status: **repository-only MVP / NOT_PROVEN deployment**. Roadmap Issue [#23](https://github.com/SvenKulessa/DeviceCare-KI/issues/23). Closely related Drive Issue [#21](https://github.com/SvenKulessa/DeviceCare-KI/issues/21) and Draft PR #22.
+# PocketDefend Control Center: private profile + B2B/Enterprise
+Implementation status: **repository-only MVP / NOT_PROVEN deployment**. Roadmap Issue [#23](https://github.com/SvenKulessa/PocketDefend/issues/23). Closely related Drive Issue [#21](https://github.com/SvenKulessa/PocketDefend/issues/21) and Draft PR #22.
 
 ## What exists
 - `iam.mjs`: central server-verifiable role/tenant authorization, strict personal/project/tenant resource boundaries, step-up MFA guard, plan-hash approval guard and a restrictive tenant-IAM grant planner.

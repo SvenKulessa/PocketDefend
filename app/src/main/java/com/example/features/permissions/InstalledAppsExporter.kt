@@ -232,7 +232,7 @@ object InstalledAppsExporter {
     return Intent(Intent.ACTION_SEND).apply {
       type = format.mimeType
       putExtra(Intent.EXTRA_STREAM, contentUri)
-      putExtra(Intent.EXTRA_SUBJECT, "DeviceCare KI App-Liste ($exportedCount Apps, $scopeLabel)")
+      putExtra(Intent.EXTRA_SUBJECT, "PocketDefend App-Liste ($exportedCount Apps, $scopeLabel)")
       putExtra(
         Intent.EXTRA_TEXT,
         "Lokaler Export von $exportedCount vom System freigegebenen Apps ($scopeLabel).",
