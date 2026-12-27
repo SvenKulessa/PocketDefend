@@ -118,3 +118,33 @@ bleiben maßgeblich; fremde Repository-Regeln werden nicht importiert.
 ## PocketDefend branding — E17
 
 PocketDefend is the current product display name. Preserve technical identifiers, signing, IAM project keys, historical evidence and required CI checks.
+
+## SYMBIOSIS_ORCHESTRA_V2 — project-local continuity (V5)
+
+This section adds a working process, not authorization. The current root policy,
+active GitHub protection, existing grants and action-specific HOLDs remain in
+force. Before scoped project work, read the assigned domain's existing private
+Notion task registry and reconcile the task ID, revision, current main/head,
+dependencies, evidence, actual permissions and conflicts. Map the existing five
+root domains to PD-PRODUCT, PD-MARKET, PD-PLATFORM, PD-TRUST and PD-GROWTH;
+SUNNY coordinates. Do not infer identity, permission or a new chat from a label.
+
+RECOVER → RECONCILE → ROUTE/PULL → CLAIM/ACK → EXECUTE → VALIDATE → DOCUMENT
+(writeback/readback) → HANDOVER → REPULL. Notion is a persistent inbox, never
+an atomic lock, admission or proof of execution. Reuse verified evidence and
+existing task IDs; prevent conflicting writes, do not self-authorize. Use the
+existing status vocabulary DISCOVERED, READY, RUNNING, WAIT_OWNER, BLOCKED,
+REVIEW, DONE, HOLD; ACK is evidence, not a substitute for authorization. DONE
+requires actual acceptance. At an empty runnable queue, reconcile current
+GitHub issues/PRs/CI and read the inbox again. Checkpoint on limits or blockers;
+no invented background execution, repetitive retries, or duplicate registry.
+Report real outcomes, counts and remaining acceptance criteria.
+
+The owner-approved separate offline QA3 package (#52, test-only draft) is an
+isolated device-test exception, not a merge/release exception. Preserve all
+existing app installations, package IDs and signing continuity; never merge the
+QA3 packaging draft, publish its artifact, or use its temporary key in production.
+No network, cloud, VPN, backup or production-key activation in the offline test.
+Private QA evidence stays private. Actual device UX/Frame-Time acceptance of
+#51 and device VPN/consent acceptance of #38 remain separate; check any shared
+file scope before sequential integration. No root-policy or gate relaxation.
