@@ -1,42 +1,19 @@
 package com.example.ui
 
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.layout.width
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Apps
-import androidx.compose.material.icons.filled.Dns
-import androidx.compose.material.icons.filled.HealthAndSafety
-import androidx.compose.material.icons.filled.Palette
-import androidx.compose.material.icons.filled.Shield
-import androidx.compose.material.icons.outlined.Apps
-import androidx.compose.material.icons.outlined.Dns
-import androidx.compose.material.icons.outlined.HealthAndSafety
-import androidx.compose.material.icons.outlined.Palette
-import androidx.compose.material.icons.outlined.Shield
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
-import androidx.compose.material3.NavigationRail
-import androidx.compose.material3.NavigationRailItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -44,31 +21,24 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
-import androidx.navigation.NavDestination.Companion.hierarchy
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.example.BuildConfig
-import com.example.R
 import com.example.ai.AiAdvisorViewModel
-import com.example.ui.components.QuickNavigationSheet
+import com.example.ui.components.PlanetNavigationHub
+import com.example.ui.components.planetDestination
+import androidx.compose.material3.TextButton
 import com.example.ui.components.UniverseCosmicBackground
 import com.example.ui.components.UniverseDiagnosticCategory
 import com.example.ui.screens.AiAdvisorScreen
@@ -85,6 +55,7 @@ import com.example.ui.theme.FormwerkTheme
 import kotlinx.coroutines.launch
 
 object Routes {
+  const val ROUTE_PLANETS = "planets"
   const val ROUTE_INSPECTION = "inspection"
   const val ROUTE_BATTERY = "battery"
   const val ROUTE_AI_ADVISOR = "ai_advisor"
@@ -96,53 +67,6 @@ object Routes {
   const val ROUTE_DESIGN = "design"
   const val ROUTE_PRIVACY_POLICY = "privacy_policy"
 }
-
-private data class NavDestinationItem(
-  val route: String,
-  val labelRes: Int,
-  val selectedIcon: ImageVector,
-  val unselectedIcon: ImageVector,
-  val testTag: String,
-)
-
-private val topLevelDestinations =
-  listOf(
-    NavDestinationItem(
-      route = Routes.ROUTE_INSPECTION,
-      labelRes = R.string.nav_inspection,
-      selectedIcon = Icons.Filled.HealthAndSafety,
-      unselectedIcon = Icons.Outlined.HealthAndSafety,
-      testTag = "nav_inspection",
-    ),
-    NavDestinationItem(
-      route = Routes.ROUTE_APPS,
-      labelRes = R.string.nav_apps,
-      selectedIcon = Icons.Filled.Apps,
-      unselectedIcon = Icons.Outlined.Apps,
-      testTag = "nav_apps",
-    ),
-    NavDestinationItem(
-      route = Routes.ROUTE_RETHINK_GUIDE,
-      labelRes = R.string.nav_network,
-      selectedIcon = Icons.Filled.Dns,
-      unselectedIcon = Icons.Outlined.Dns,
-      testTag = "nav_network",
-    ),
-    NavDestinationItem(
-      route = Routes.ROUTE_PRIVACY_SUMMARY,
-      labelRes = R.string.nav_cockpit,
-      selectedIcon = Icons.Filled.Shield,
-      unselectedIcon = Icons.Outlined.Shield,
-      testTag = "nav_cockpit",
-    ),
-    NavDestinationItem(
-      route = Routes.ROUTE_DESIGN,
-      labelRes = R.string.nav_design,
-      selectedIcon = Icons.Filled.Palette,
-      unselectedIcon = Icons.Outlined.Palette,
-      testTag = "nav_design",
-    ),
-  )
 
 @Composable
 fun DeviceCareApp(
@@ -159,7 +83,6 @@ fun DeviceCareApp(
   val snackbarHostState = remember { SnackbarHostState() }
   val scope = rememberCoroutineScope()
   val haptics = LocalHapticFeedback.current
-  var showQuickNavSheet by remember { mutableStateOf(false) }
   var selectedUniverseCategory by remember {
     mutableStateOf(UniverseDiagnosticCategory.SYSTEM_HEALTH)
   }
@@ -206,20 +129,8 @@ fun DeviceCareApp(
   fun launchUniverseCategoryAction(category: UniverseDiagnosticCategory) {
     performHaptic()
     pulsePlanet(category)
-    when (category) {
-      UniverseDiagnosticCategory.SYSTEM_HEALTH -> viewModel.startManualInspection()
-      UniverseDiagnosticCategory.BATTERY -> navController.navigate(Routes.ROUTE_BATTERY)
-      UniverseDiagnosticCategory.APPS_SECURITY -> navigateTopLevel(Routes.ROUTE_APPS)
-      UniverseDiagnosticCategory.NETWORK_RETHINK -> navigateTopLevel(Routes.ROUTE_RETHINK_GUIDE)
-      UniverseDiagnosticCategory.PRIVACY_COCKPIT -> navigateTopLevel(Routes.ROUTE_PRIVACY_SUMMARY)
-      UniverseDiagnosticCategory.AI_ADVISOR -> navController.navigate(Routes.ROUTE_AI_ADVISOR)
-      UniverseDiagnosticCategory.CLOUD_NOTES -> navController.navigate(Routes.ROUTE_CLOUD_SYNC)
-    }
+    navController.navigate(planetDestination(category)) { launchSingleTop = true }
   }
-
-  val showBottomOrRailNav =
-    currentDestination?.route == null ||
-      currentDestination.route in topLevelDestinations.map { it.route }
 
   FormwerkTheme(
     palette = uiState.preferences.palette,
@@ -230,8 +141,7 @@ fun DeviceCareApp(
       modifier = Modifier.fillMaxSize(),
       color = MaterialTheme.colorScheme.background,
     ) {
-      BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
-        val useNavRail = maxWidth >= 600.dp
+      Box(modifier = Modifier.fillMaxSize()) {
 
         UniverseCosmicBackground(
           activeCategory = selectedUniverseCategory,
@@ -245,102 +155,41 @@ fun DeviceCareApp(
           containerColor = Color.Transparent,
           contentWindowInsets = WindowInsets.safeDrawing,
           snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
-          topBar = {
-            if (BuildConfig.OFFLINE_QA) {
-              val context = LocalContext.current
-              val logo = context.resources.getIdentifier("pocketdefend_logo", "drawable", context.packageName)
-              Row(
-                modifier = Modifier.statusBarsPadding().padding(horizontal = 16.dp, vertical = 6.dp),
-                verticalAlignment = Alignment.CenterVertically,
-              ) {
-                if (logo != 0) {
-                  Image(painter = painterResource(logo), contentDescription = "PocketDefend Logo",
-                    modifier = Modifier.size(64.dp).testTag("offline_qa_brand_logo"))
-                }
-                Text("PocketDefend QA · Offline", modifier = Modifier.padding(start = 12.dp))
-              }
-            }
-          },
           bottomBar = {
-            if (!useNavRail && showBottomOrRailNav) {
-              NavigationBar(
-                windowInsets = WindowInsets.navigationBars,
-                containerColor = MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = 0.90f),
-              ) {
-                topLevelDestinations.forEach { dest ->
-                  val selected =
-                    currentDestination?.hierarchy?.any { it.route == dest.route } == true
-                  val label = if (dest.route == Routes.ROUTE_DESIGN) "Mehr" else stringResource(dest.labelRes)
-                  NavigationBarItem(
-                    selected = selected,
+            if (currentDestination?.route != null && currentDestination?.route != Routes.ROUTE_PLANETS) {
+              Surface(color = MaterialTheme.colorScheme.surfaceContainerLow) {
+                Row(Modifier.fillMaxWidth().navigationBarsPadding().padding(4.dp), horizontalArrangement = androidx.compose.foundation.layout.Arrangement.Center) {
+                  TextButton(
                     onClick = {
-                      if (dest.route == Routes.ROUTE_DESIGN) showQuickNavSheet = true
-                      else if (!selected) navigateTopLevel(dest.route)
+                      pulsePlanet()
+                      navController.popBackStack(Routes.ROUTE_PLANETS, inclusive = false)
                     },
-                    icon = {
-                      Icon(
-                        imageVector = if (selected) dest.selectedIcon else dest.unselectedIcon,
-                        contentDescription = null,
-                      )
-                    },
-                    label = { Text(text = label, maxLines = 2) },
-                    modifier =
-                      Modifier.testTag(dest.testTag).semantics {
-                        stateDescription = if (selected) "Ausgewählt" else "Nicht ausgewählt"
-                      },
-                  )
+                    modifier = Modifier.testTag("nav_planets_home"),
+                  ) { Text("Zur Planetenübersicht") }
                 }
               }
             }
           },
         ) { innerPadding ->
-          Row(modifier = Modifier.fillMaxSize().padding(innerPadding)) {
-            if (useNavRail && showBottomOrRailNav) {
-              NavigationRail(
-                modifier = Modifier.fillMaxHeight(),
-                containerColor = MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = 0.90f),
-              ) {
-                Spacer(modifier = Modifier.weight(1f))
-                topLevelDestinations.forEach { dest ->
-                  val selected =
-                    currentDestination?.hierarchy?.any { it.route == dest.route } == true
-                  val label = if (dest.route == Routes.ROUTE_DESIGN) "Mehr" else stringResource(dest.labelRes)
-                  NavigationRailItem(
-                    selected = selected,
-                    onClick = {
-                      if (dest.route == Routes.ROUTE_DESIGN) showQuickNavSheet = true
-                      else if (!selected) navigateTopLevel(dest.route)
-                    },
-                    icon = {
-                      Icon(
-                        imageVector = if (selected) dest.selectedIcon else dest.unselectedIcon,
-                        contentDescription = null,
-                      )
-                    },
-                    label = { Text(text = label, maxLines = 2) },
-                    modifier =
-                      Modifier.testTag(dest.testTag).semantics {
-                        stateDescription = if (selected) "Ausgewählt" else "Nicht ausgewählt"
-                      },
-                  )
-                }
-                Spacer(modifier = Modifier.weight(1f))
-              }
-              VerticalDivider(
-                modifier = Modifier.fillMaxHeight().width(1.dp),
-                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f),
-              )
-            }
-
-            Box(modifier = Modifier.weight(1f).fillMaxHeight()) {
+          Box(modifier = Modifier.fillMaxSize().padding(innerPadding)) {
               NavHost(
                 navController = navController,
-                startDestination = Routes.ROUTE_INSPECTION,
+                startDestination = Routes.ROUTE_PLANETS,
                 modifier = Modifier.fillMaxSize(),
               ) {
+                composable(Routes.ROUTE_PLANETS) {
+                  PlanetNavigationHub(
+                    offlineQa = BuildConfig.OFFLINE_QA,
+                    onOpenCategory = ::launchUniverseCategoryAction,
+                    onOpenDesign = { navigateTopLevel(Routes.ROUTE_DESIGN) },
+                    onOpenPrivacyInfo = { navigateTopLevel(Routes.ROUTE_PRIVACY_POLICY) },
+                  )
+                }
+
                 composable(Routes.ROUTE_INSPECTION) {
                   InspectionScreen(
                     uiState = uiState,
+                    focusedCategory = true,
                     onStartInspection = {
                       performHaptic()
                       pulsePlanet(UniverseDiagnosticCategory.SYSTEM_HEALTH)
@@ -379,11 +228,6 @@ fun DeviceCareApp(
                       navController.navigate(Routes.ROUTE_PRIVACY_POLICY)
                     },
                     onOpenRethinkGuide = { navigateTopLevel(Routes.ROUTE_RETHINK_GUIDE) },
-                    onOpenQuickNav = {
-                      performHaptic()
-                      pulsePlanet()
-                      showQuickNavSheet = true
-                    },
                     selectedUniverseCategory = selectedUniverseCategory,
                     planetPulseNonce = planetPulseNonce,
                     onSelectUniverseCategory = { cat ->
@@ -625,26 +469,8 @@ fun DeviceCareApp(
                   )
                 }
               }
-            }
           }
         }
-      }
-
-      if (showQuickNavSheet) {
-        QuickNavigationSheet(
-          currentRoute = currentDestination?.route,
-          onSelectEntry = { entry ->
-            showQuickNavSheet = false
-            if (entry.isTopLevel) {
-              navigateTopLevel(entry.route)
-            } else {
-              performHaptic()
-              pulsePlanet()
-              navController.navigate(entry.route) { launchSingleTop = true }
-            }
-          },
-          onDismiss = { showQuickNavSheet = false },
-        )
       }
     }
   }

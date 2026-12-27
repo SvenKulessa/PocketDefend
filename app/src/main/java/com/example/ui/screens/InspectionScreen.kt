@@ -47,6 +47,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.HorizontalDivider
@@ -58,6 +59,7 @@ import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
@@ -125,10 +127,12 @@ fun InspectionScreen(
   onScanStorageCaches: () -> Unit = {},
   onClearStorageCacheItem: (StorageCacheItem) -> Unit = {},
   onReleaseDiagnosticMemory: (() -> Boolean)? = null,
+  focusedCategory: Boolean = false,
 ) {
   val context = LocalContext.current
   val compact = uiState.preferences.compactDensity
-  val spacing = if (compact) 12.dp else 18.dp
+  val spacing = if (compact || focusedCategory) 12.dp else 18.dp
+  val section = rememberSaveable { mutableStateOf("prüfung") }
 
   fun launchSettings(intent: Intent, fallbackHint: String) {
     val message =
@@ -150,6 +154,41 @@ fun InspectionScreen(
       verticalArrangement = Arrangement.spacedBy(spacing),
       horizontalAlignment = Alignment.CenterHorizontally,
     ) {
+      if (focusedCategory) {
+        item {
+          Column(Modifier.fillMaxWidth().widthIn(max = 860.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text("System & Speicher", style = MaterialTheme.typography.headlineSmall,
+              modifier = Modifier.semantics { heading() })
+            listOf(
+              listOf("prüfung" to "Prüfung", "speicher" to "Speicher"),
+              listOf("identität" to "Identität", "matrix" to "Messmatrix"),
+            ).forEach { row ->
+              Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                row.forEach { (id, label) ->
+                  FilterChip(
+                    selected = section.value == id,
+                    onClick = { section.value = id },
+                    label = { Text(label) },
+                    modifier = Modifier.weight(1f).minimumInteractiveComponentSize().testTag("system_section_" + id),
+                  )
+                }
+              }
+            }
+            if (section.value == "prüfung") {
+              Button(onClick = onStartInspection, enabled = !uiState.inspectionInProgress,
+                modifier = Modifier.fillMaxWidth().testTag("inspection_start_button")) {
+                Text(if (uiState.inspectionInProgress) "Prüfung läuft …" else "Lokale Prüfung starten")
+              }
+              FilledTonalButton(onClick = onOpenSystemSecurity, modifier = Modifier.fillMaxWidth().testTag("open_system_security_button")) {
+                Text("System- & Google-Check öffnen")
+              }
+              if (uiState.inspectionResult == null) {
+                Text("Noch keine Prüfung ausgeführt.", color = MaterialTheme.colorScheme.onBackground)
+              }
+            }
+          }
+        }
+      } else {
       item {
         Column(modifier = Modifier.fillMaxWidth().widthIn(max = 860.dp)) {
           InspectionHeader(
@@ -224,6 +263,9 @@ fun InspectionScreen(
         }
       }
 
+      }
+
+      if (!focusedCategory || section.value == "speicher") {
       item {
         Box(modifier = Modifier.fillMaxWidth().widthIn(max = 860.dp)) {
           StorageCacheAnalysisCard(
@@ -243,6 +285,9 @@ fun InspectionScreen(
         }
       }
 
+      }
+
+      if (!focusedCategory || section.value == "matrix") {
       item {
         Box(modifier = Modifier.fillMaxWidth().widthIn(max = 860.dp)) {
           InteractiveDiagnosticMatrixCard(
@@ -253,6 +298,9 @@ fun InspectionScreen(
         }
       }
 
+      }
+
+      if (!focusedCategory || section.value == "prüfung") {
       // Live inspection results (only after explicit button tap; never persisted)
       item {
         Box(
@@ -292,6 +340,9 @@ fun InspectionScreen(
         }
       }
 
+      }
+
+      if (!focusedCategory) {
       item {
         Box(modifier = Modifier.fillMaxWidth().widthIn(max = 860.dp)) {
           PermissionsDisclosureCard(
@@ -301,11 +352,16 @@ fun InspectionScreen(
         }
       }
 
+      }
+
+      if (!focusedCategory || section.value == "identität") {
       // Explicit local identity check on user tap. No background scan or persistence.
       item {
         Box(modifier = Modifier.fillMaxWidth().widthIn(max = 860.dp)) {
           OwnAppInstallIdentityCard()
         }
+      }
+
       }
 
       item { Spacer(modifier = Modifier.height(12.dp)) }
