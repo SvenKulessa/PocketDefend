@@ -141,6 +141,7 @@ import com.example.features.permissions.InstalledAppsExporter
 import com.example.features.permissions.InstalledAppsScanResult
 import com.example.features.permissions.PrivacyConcernLevel
 import com.example.features.permissions.SensitivityCategory
+import com.example.security.firewall.FirewallAction
 import com.example.ui.DeviceCareUiState
 import com.example.ui.components.AppTamperAndFirewallCardSection
 import com.example.ui.components.FirewallSecurityRethinkBanner
@@ -869,13 +870,14 @@ private fun ScanSummaryHeader(
     }
 
     if (scanResult.appsWithPrivacyConcernsCount > 0) {
+      val hasRedReview = scanResult.apps.any { it.hasRedPermissionReview() }
       Card(
         modifier = Modifier.fillMaxWidth().testTag("privacy_concerns_highlight_banner"),
         shape = MaterialTheme.shapes.large,
         colors =
           CardDefaults.cardColors(
             containerColor =
-              if (scanResult.highPrivacyConcernCount > 0)
+              if (hasRedReview)
                 MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.55f)
               else MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.55f)
           ),
@@ -883,7 +885,7 @@ private fun ScanSummaryHeader(
           BorderStroke(
             width = 1.dp,
             color =
-              if (scanResult.highPrivacyConcernCount > 0)
+              if (hasRedReview)
                 MaterialTheme.colorScheme.error.copy(alpha = 0.55f)
               else MaterialTheme.colorScheme.tertiary.copy(alpha = 0.5f),
           ),
@@ -897,7 +899,7 @@ private fun ScanSummaryHeader(
             imageVector = Icons.Outlined.PrivacyTip,
             contentDescription = null,
             tint =
-              if (scanResult.highPrivacyConcernCount > 0) MaterialTheme.colorScheme.error
+              if (hasRedReview) MaterialTheme.colorScheme.error
               else MaterialTheme.colorScheme.tertiary,
             modifier = Modifier.size(22.dp),
           )
@@ -1565,11 +1567,11 @@ private fun SensitivityStatPill(
   onClick: () -> Unit,
 ) {
   val bg =
-    if (selected) MaterialTheme.colorScheme.error
-    else MaterialTheme.colorScheme.errorContainer
+    if (selected) MaterialTheme.colorScheme.tertiary
+    else MaterialTheme.colorScheme.tertiaryContainer
   val fg =
-    if (selected) MaterialTheme.colorScheme.onError
-    else MaterialTheme.colorScheme.onErrorContainer
+    if (selected) MaterialTheme.colorScheme.onTertiary
+    else MaterialTheme.colorScheme.onTertiaryContainer
 
   Surface(
     shape = MaterialTheme.shapes.small,
@@ -1598,6 +1600,17 @@ private fun SensitivityStatPill(
   }
 }
 
+/** Only selects a display color: raw grant findings and separate posture warnings stay unchanged. */
+private fun InstalledAppPermissionInfo.hasRedPermissionReview(): Boolean {
+  val posture = securityPosture
+  val firewallAction = posture?.firewallRecommendation?.action
+  val independentWarning = posture?.hasManipulationWarnings == true ||
+    firewallAction == FirewallAction.BLOCK_ALL || firewallAction == FirewallAction.ALLOW_FOREGROUND_ONLY
+  return PermissionPresentation.isRedReview(
+    privacyConcernLevel == PrivacyConcernLevel.HIGH, isSystemApp, independentWarning,
+  )
+}
+
 @Composable
 private fun CategorySectionHeaderCard(
   group: CategorizedAppGroup,
@@ -1605,17 +1618,19 @@ private fun CategorySectionHeaderCard(
   onToggleCollapse: () -> Unit,
 ) {
   val category = group.category
+  val hasHighReviewGroup = group.apps.any { it.privacyConcernLevel == PrivacyConcernLevel.HIGH }
+  val isReviewGroup = group.apps.any { it.hasRedPermissionReview() }
   val containerColor =
     when {
-      category.isCriticalTier -> MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.48f)
-      category == AppSectionCategory.OTHER_SENSITIVE ->
+      isReviewGroup -> MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.48f)
+      hasHighReviewGroup || category.isCriticalTier || category == AppSectionCategory.OTHER_SENSITIVE ->
         MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.45f)
       else -> MaterialTheme.colorScheme.surfaceContainerHigh
     }
   val accentColor =
     when {
-      category.isCriticalTier -> MaterialTheme.colorScheme.error
-      category == AppSectionCategory.OTHER_SENSITIVE -> MaterialTheme.colorScheme.tertiary
+      isReviewGroup -> MaterialTheme.colorScheme.error
+      category.isCriticalTier || category == AppSectionCategory.OTHER_SENSITIVE -> MaterialTheme.colorScheme.tertiary
       else -> MaterialTheme.colorScheme.outline
     }
   val sectionIcon =
@@ -1665,11 +1680,18 @@ private fun CategorySectionHeaderCard(
             color = accentColor,
           ) {
             Text(
-              text = category.badge,
+              text = when {
+                hasHighReviewGroup -> "HOHER PRÜFHINWEIS"
+                category.isCriticalTier -> "SENSORRECHTE"
+                else -> category.badge
+              },
               style = MonoTokenTextStyle,
               color =
-                if (category.isCriticalTier) MaterialTheme.colorScheme.onError
-                else MaterialTheme.colorScheme.onPrimary,
+                when {
+                  isReviewGroup -> MaterialTheme.colorScheme.onError
+                  category.isCriticalTier || category == AppSectionCategory.OTHER_SENSITIVE -> MaterialTheme.colorScheme.onTertiary
+                  else -> MaterialTheme.colorScheme.inverseOnSurface
+                },
               modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
             )
           }
@@ -1680,7 +1702,8 @@ private fun CategorySectionHeaderCard(
           )
         }
         Text(
-          text = category.title,
+          text = if (category == AppSectionCategory.MULTI_CRITICAL)
+            "Kombinierte Sensorrechte (CAMERA / LOCATION / RECORD_AUDIO)" else category.title,
           style = MaterialTheme.typography.titleMedium,
           color = MaterialTheme.colorScheme.onSurface,
           modifier = Modifier.semantics { heading() },
@@ -1714,7 +1737,8 @@ private fun InstalledAppPermissionCard(
 ) {
   val iconBitmap = rememberAppIconBitmap(app.packageName)
 
-  val isCritical = app.isCriticalSensorApp
+  val hasHighConcern = PermissionPresentation.isReviewWarning(app.privacyConcernLevel == PrivacyConcernLevel.HIGH)
+  val isCritical = app.hasRedPermissionReview()
   val accentColor =
     when {
       isCritical -> MaterialTheme.colorScheme.error
@@ -1750,7 +1774,7 @@ private fun InstalledAppPermissionCard(
       modifier = Modifier.fillMaxWidth().padding(if (compact) 14.dp else 16.dp),
       verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-      if (isCritical) {
+      if (app.isCriticalSensorApp) {
         Row(
           modifier = Modifier.fillMaxWidth(),
           horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -1765,19 +1789,19 @@ private fun InstalledAppPermissionCard(
           )
           Surface(
             shape = MaterialTheme.shapes.extraSmall,
-            color = MaterialTheme.colorScheme.error,
+            color = if (isCritical) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.tertiary,
           ) {
             Text(
-              text = "KRITISCH",
+              text = if (hasHighConcern) "PRÜFHINWEIS" else "SENSORRECHT",
               style = MonoTokenTextStyle,
-              color = MaterialTheme.colorScheme.onError,
+              color = if (isCritical) MaterialTheme.colorScheme.onError else MaterialTheme.colorScheme.onTertiary,
               modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
             )
           }
           Text(
             text = app.criticalSensorTags.joinToString(" · "),
             style = MonoTokenTextStyle,
-            color = MaterialTheme.colorScheme.error,
+            color = accentColor,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
           )
@@ -1850,7 +1874,7 @@ private fun InstalledAppPermissionCard(
           shape = MaterialTheme.shapes.small,
           color =
             when {
-              app.hasHighSensitivityAccess -> MaterialTheme.colorScheme.errorContainer
+              isCritical -> MaterialTheme.colorScheme.errorContainer
               app.grantedDangerousPermissions.isNotEmpty() ->
                 MaterialTheme.colorScheme.tertiaryContainer
               else -> MaterialTheme.colorScheme.secondaryContainer
@@ -1861,7 +1885,7 @@ private fun InstalledAppPermissionCard(
             style = MonoTokenTextStyle,
             color =
               when {
-                app.hasHighSensitivityAccess -> MaterialTheme.colorScheme.onErrorContainer
+                isCritical -> MaterialTheme.colorScheme.onErrorContainer
                 app.grantedDangerousPermissions.isNotEmpty() ->
                   MaterialTheme.colorScheme.onTertiaryContainer
                 else -> MaterialTheme.colorScheme.onSecondaryContainer
@@ -1903,10 +1927,11 @@ private fun InstalledAppPermissionCard(
 
       if (app.privacyConcernReasons.isNotEmpty()) {
         val isHighConcern = app.privacyConcernLevel == PrivacyConcernLevel.HIGH
+        val redConcern = app.hasRedPermissionReview()
         Surface(
           shape = MaterialTheme.shapes.medium,
           color =
-            if (isHighConcern) MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.72f)
+            if (redConcern) MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.72f)
             else MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.72f),
           modifier = Modifier.fillMaxWidth().testTag("app_privacy_concern_${app.packageName}"),
         ) {
@@ -1920,16 +1945,17 @@ private fun InstalledAppPermissionCard(
                 if (isHighConcern) Icons.Outlined.WarningAmber else Icons.Outlined.PrivacyTip,
               contentDescription = null,
               tint =
-                if (isHighConcern) MaterialTheme.colorScheme.onErrorContainer
+                if (redConcern) MaterialTheme.colorScheme.onErrorContainer
                 else MaterialTheme.colorScheme.onTertiaryContainer,
               modifier = Modifier.padding(top = 1.dp).size(16.dp),
             )
             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
               Text(
-                text = "Datenschutz-Hinweis · ${app.privacyConcernLevel.label}",
+                text = "Datenschutz-Hinweis · ${app.privacyConcernLevel.label}" +
+                    PermissionPresentation.reviewContext(isHighConcern, app.isSystemApp),
                 style = MaterialTheme.typography.labelMedium,
                 color =
-                  if (isHighConcern) MaterialTheme.colorScheme.onErrorContainer
+                  if (redConcern) MaterialTheme.colorScheme.onErrorContainer
                   else MaterialTheme.colorScheme.onTertiaryContainer,
               )
               app.privacyConcernReasons.take(2).forEach { reason ->
@@ -1937,7 +1963,7 @@ private fun InstalledAppPermissionCard(
                   text = "• $reason",
                   style = MaterialTheme.typography.bodySmall,
                   color =
-                    if (isHighConcern) MaterialTheme.colorScheme.onErrorContainer
+                    if (redConcern) MaterialTheme.colorScheme.onErrorContainer
                     else MaterialTheme.colorScheme.onTertiaryContainer,
                 )
               }
@@ -2020,10 +2046,10 @@ private fun InstalledAppPermissionCard(
 @Composable
 private fun PermissionSensitivityChip(perm: GrantedDangerousPermission) {
   val bg =
-    if (perm.category.isHighSensitivity) MaterialTheme.colorScheme.errorContainer
+    if (PermissionPresentation.isSensitive(perm.category.isHighSensitivity)) MaterialTheme.colorScheme.tertiaryContainer
     else MaterialTheme.colorScheme.secondaryContainer
   val fg =
-    if (perm.category.isHighSensitivity) MaterialTheme.colorScheme.onErrorContainer
+    if (PermissionPresentation.isSensitive(perm.category.isHighSensitivity)) MaterialTheme.colorScheme.onTertiaryContainer
     else MaterialTheme.colorScheme.onSecondaryContainer
 
   Surface(shape = MaterialTheme.shapes.small, color = bg) {
@@ -2139,7 +2165,8 @@ private fun AppPermissionDetailSheet(
           )
           Text(
             text =
-              "Eine gewährte Berechtigung ist kein Malware-Nachweis. Du kannst Berechtigungen direkt in den Android-Systemeinstellungen verwalten.",
+              "Eine gewährte Berechtigung ist kein Malware-Nachweis. Du kannst Berechtigungen direkt in den Android-Systemeinstellungen verwalten. " +
+                PermissionPresentation.managementContext(app.isSystemApp),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onTertiaryContainer,
           )
@@ -2164,30 +2191,31 @@ private fun AppPermissionDetailSheet(
         Surface(
           shape = MaterialTheme.shapes.medium,
           color =
-            if (app.privacyConcernLevel == PrivacyConcernLevel.HIGH)
+            if (app.hasRedPermissionReview())
               MaterialTheme.colorScheme.errorContainer
-            else MaterialTheme.colorScheme.secondaryContainer,
+            else MaterialTheme.colorScheme.tertiaryContainer,
         ) {
           Column(
             modifier = Modifier.fillMaxWidth().padding(12.dp),
             verticalArrangement = Arrangement.spacedBy(4.dp),
           ) {
             Text(
-              text = "Datenschutz-Hinweise (${app.privacyConcernLevel.label})",
+              text = "Datenschutz-Hinweise (${app.privacyConcernLevel.label})" +
+                PermissionPresentation.reviewContext(app.privacyConcernLevel == PrivacyConcernLevel.HIGH, app.isSystemApp),
               style = MaterialTheme.typography.titleSmall,
               color =
-                if (app.privacyConcernLevel == PrivacyConcernLevel.HIGH)
+                if (app.hasRedPermissionReview())
                   MaterialTheme.colorScheme.onErrorContainer
-                else MaterialTheme.colorScheme.onSecondaryContainer,
+                else MaterialTheme.colorScheme.onTertiaryContainer,
             )
             app.privacyConcernReasons.forEach { reason ->
               Text(
                 text = "• $reason",
                 style = MaterialTheme.typography.bodySmall,
                 color =
-                  if (app.privacyConcernLevel == PrivacyConcernLevel.HIGH)
+                  if (app.hasRedPermissionReview())
                     MaterialTheme.colorScheme.onErrorContainer
-                  else MaterialTheme.colorScheme.onSecondaryContainer,
+                  else MaterialTheme.colorScheme.onTertiaryContainer,
               )
             }
           }
@@ -2229,7 +2257,7 @@ private fun AppPermissionDetailSheet(
                   imageVector = perm.category.icon(),
                   contentDescription = null,
                   tint =
-                    if (perm.category.isHighSensitivity) MaterialTheme.colorScheme.error
+                    if (PermissionPresentation.isSensitive(perm.category.isHighSensitivity)) MaterialTheme.colorScheme.tertiary
                     else MaterialTheme.colorScheme.primary,
                   modifier = Modifier.size(18.dp),
                 )
@@ -2239,15 +2267,15 @@ private fun AppPermissionDetailSheet(
                   color = MaterialTheme.colorScheme.onSurface,
                 )
               }
-              if (perm.category.isHighSensitivity) {
+              if (PermissionPresentation.isSensitive(perm.category.isHighSensitivity)) {
                 Surface(
                   shape = MaterialTheme.shapes.extraSmall,
-                  color = MaterialTheme.colorScheme.errorContainer,
+                  color = MaterialTheme.colorScheme.tertiaryContainer,
                 ) {
                   Text(
                     text = "Sensibel",
                     style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onErrorContainer,
+                    color = MaterialTheme.colorScheme.onTertiaryContainer,
                     modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
                   )
                 }

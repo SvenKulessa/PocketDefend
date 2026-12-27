@@ -21,6 +21,7 @@ import com.example.features.permissions.PermissionSensitivityClassifier
 import com.example.features.permissions.SensitivityCategory
 import com.example.ui.DeviceCareUiState
 import com.example.ui.screens.AppPermissionsScreen
+import com.example.ui.screens.PermissionPresentationContract
 import com.example.ui.theme.FormwerkTheme
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -34,6 +35,10 @@ import org.robolectric.annotation.Config
 class PermissionPrivacyUiTest {
 
   @get:Rule val composeTestRule = createComposeRule()
+
+  @Test fun permissionPresentationDoesNotSuppressExistingReviewEvidence() {
+    PermissionPresentationContract.verify()
+  }
 
   private val sampleApp =
     InstalledAppPermissionInfo(

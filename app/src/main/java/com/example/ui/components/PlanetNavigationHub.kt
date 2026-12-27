@@ -16,6 +16,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
@@ -46,7 +47,9 @@ internal fun PlanetNavigationHub(
   modifier: Modifier = Modifier,
 ) {
   BoxWithConstraints(modifier.fillMaxSize().testTag("planet_navigation_hub")) {
-    val columns = if (maxWidth < 300.dp) 2 else 3
+    val fontScale = LocalDensity.current.fontScale
+    val columns = PlanetGridLayout.columns(maxWidth.value, fontScale)
+    val stackFooter = PlanetGridLayout.stackFooter(maxWidth.value, fontScale)
     val groups = UniverseDiagnosticCategory.entries.chunked(columns)
     Column(
       Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 12.dp, vertical = 10.dp),
@@ -74,17 +77,17 @@ internal fun PlanetNavigationHub(
       Text("Wähle deinen Schutzplaneten", color = MaterialTheme.colorScheme.onBackground,
         style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center)
       Surface(
-        modifier = Modifier.widthIn(max = 540.dp).fillMaxWidth(),
+        modifier = Modifier.widthIn(max = PlanetGridLayout.MAX_SURFACE_WIDTH_DP.dp).fillMaxWidth(),
         shape = MaterialTheme.shapes.extraLarge,
         color = MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = .94f),
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
       ) {
-        Column(Modifier.padding(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Column(Modifier.padding(PlanetGridLayout.GRID_PADDING_DP.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
           groups.forEach { row ->
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
               row.forEach { category ->
                 Column(
-                  Modifier.weight(1f).clip(MaterialTheme.shapes.medium)
+                  Modifier.weight(1f).heightIn(min = 48.dp).clip(MaterialTheme.shapes.medium)
                     .clickable(role = Role.Button, onClickLabel = "${category.title} öffnen") { onOpenCategory(category) }
                     .testTag("planet_${category.id}").padding(4.dp),
                   horizontalAlignment = Alignment.CenterHorizontally,
@@ -114,10 +117,21 @@ internal fun PlanetNavigationHub(
           }
         }
       }
-      Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
-        TextButton(onClick = onOpenDesign, modifier = Modifier.testTag("planet_design")) { Text("Design") }
-        TextButton(onClick = onOpenPrivacyInfo, modifier = Modifier.testTag("planet_privacy_info")) { Text("Datenschutzinfo") }
+      if (stackFooter) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+          PlanetFooterActions(onOpenDesign, onOpenPrivacyInfo)
+        }
+      } else {
+        Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
+          PlanetFooterActions(onOpenDesign, onOpenPrivacyInfo)
+        }
       }
     }
   }
+}
+
+@Composable
+private fun PlanetFooterActions(onOpenDesign: () -> Unit, onOpenPrivacyInfo: () -> Unit) {
+  TextButton(onClick = onOpenDesign, modifier = Modifier.heightIn(min = 48.dp).testTag("planet_design")) { Text("Design") }
+  TextButton(onClick = onOpenPrivacyInfo, modifier = Modifier.heightIn(min = 48.dp).testTag("planet_privacy_info")) { Text("Datenschutzinfo", textAlign = TextAlign.Center) }
 }
