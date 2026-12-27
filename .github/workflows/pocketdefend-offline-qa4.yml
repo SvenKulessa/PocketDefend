@@ -1,0 +1,248 @@
+name: PocketDefend isolated offline QA4 package
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - '.github/workflows/pocketdefend-offline-qa4.yml'
+      - '.github/qa4-delivery-recipient.pem'
+      - 'app/build.gradle.kts'
+      - 'app/src/qa/**'
+      - 'app/src/main/**'
+      - 'scripts/verify-offline-qa.py'
+      - 'scripts/test_verify_offline_qa.py'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pocketdefend-qa4-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  offline-qa4:
+    if: github.repository == 'SvenKulessa/PocketDefend' && github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'platform/pocketdefend-offline-qa4-20261227' && github.base_ref == 'main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Checkout without persistent credentials
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+      - name: Bind exact QA4 candidate lineage and recipient
+        env:
+          PR_HEAD: ${{ github.event.pull_request.head.sha }}
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+          EXPECTED_BASE: c869b67c851487129e97780406201fb6f5e176a5
+          EXPECTED_PRODUCT: 7e7d2121878f7be1a8d0c38b11cf22c49b4520b7
+          RECIPIENT_SHA256: fdb1fafcfeb5417bc6487f6c9af22a0e9815547abe67d92268622a2b98c69eea
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          test "$PR_BASE" = "$EXPECTED_BASE"
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          merge_commit="$(git cat-file -p "$GITHUB_SHA")"
+          mapfile -t parents < <(printf '%s\n' "$merge_commit" | sed -n 's/^parent //p')
+          test "${#parents[@]}" -eq 2
+          test "${parents[0]}" = "$PR_BASE" && test "${parents[1]}" = "$PR_HEAD"
+          product_child="$(git cat-file -p "$PR_HEAD")"
+          mapfile -t parents < <(printf '%s\n' "$product_child" | sed -n 's/^parent //p')
+          test "${#parents[@]}" -eq 1
+          test "${parents[0]}" = "$EXPECTED_PRODUCT"
+          cert=.github/qa4-delivery-recipient.pem
+          test -f "$cert" && test ! -L "$cert"
+          printf '%s  %s\n' "$RECIPIENT_SHA256" "$cert" | sha256sum --check --status
+          openssl x509 -in "$cert" -checkend 0 -noout >/dev/null
+          test ! -e .env && test ! -e app/.env
+          test -z "$(find app/src -name google-services.json -o -name .env)"
+          test ! -e my-upload-key.jks
+      - name: Validate manifest verifier and exact owner-approved QA logo
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -B scripts/test_verify_offline_qa.py
+          echo "f5756c637ffcfbf3c44cffeacd1a11dfb7fa0ec648446b1da0ce658c82ade488  app/src/qa/res/drawable-nodpi/pocketdefend_logo.png" | sha256sum --check
+          python3 - <<'PY'
+          import xml.etree.ElementTree as ET
+          root = ET.parse('app/src/qa/res/drawable/ic_launcher_background.xml').getroot()
+          ns = '{http://schemas.android.com/apk/res/android}'
+          assert root.tag == 'vector'
+          assert root.find('path').get(ns + 'fillColor') == '#060B14', 'QA launcher backing must match the dark brand'
+          PY
+      - name: Set up JDK 21
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Set up Gradle 9.9.4 (no shared write cache)
+        uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb
+        with:
+          gradle-version: '9.9.4'
+          cache-read-only: true
+      - name: Install existing approved compile SDK
+        shell: bash
+        run: |
+          set -euo pipefail
+          "${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager" --install "platforms;android-37.2" "build-tools;36.0.0"
+      - name: Reject invalid QA4 flag combinations
+        shell: bash
+        run: |
+          set -euo pipefail
+          log="$RUNNER_TEMP/qa4-invalid-flags.log"
+          if gradle --no-daemon -Ppocketdefend.offlineQa4=true -Ppocketdefend.offlineQa=false help >"$log" 2>&1; then
+            echo "QA4 without offline QA was accepted"; exit 1
+          fi
+          grep -Fq "Offline-QA4 requires pocketdefend.offlineQa=true." "$log"
+          for conflicting in offlineQa2 offlineQa3; do
+            if gradle --no-daemon -Ppocketdefend.offlineQa=true "-Ppocketdefend.${conflicting}=true" -Ppocketdefend.offlineQa4=true help >"$log" 2>&1; then
+              echo "Conflicting offline QA variants were accepted"; exit 1
+            fi
+            grep -Fq "Offline-QA4 cannot be combined with Offline-QA2 or Offline-QA3." "$log"
+          done
+          rm -f "$log"
+          echo "QA4_FLAG_NEGATIVE_TESTS=PASS"
+      - name: Materialize isolated QA runtime dependency graph
+        shell: bash
+        run: |
+          set -euo pipefail
+          cat > "$RUNNER_TEMP/qa-locks.init.gradle" <<'GRADLE'
+          gradle.beforeProject { project ->
+            if (project.path == ':app') {
+              project.dependencyLocking { lockAllConfigurations() }
+            }
+          }
+          GRADLE
+          gradle --no-daemon -Ppocketdefend.offlineQa=true -Ppocketdefend.offlineQa4=true --init-script "$RUNNER_TEMP/qa-locks.init.gradle" :app:dependencies --configuration qaRuntimeClasspath --write-locks > /dev/null
+          test -s app/gradle.lockfile
+          grep -Eq '^[^#[:space:]][^=]*:[^=]*:[^=]*=' app/gradle.lockfile
+      - name: Trivy isolated QA runtime scan
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25
+        with:
+          version: v0.74.0
+          scan-type: fs
+          scan-ref: .
+          scanners: vuln,secret,misconfig,license
+          severity: HIGH,CRITICAL
+          format: json
+          output: qa-trivy.json
+          exit-code: '1'
+      - name: Require actual resolved QA package coverage
+        shell: bash
+        run: |
+          set -euo pipefail
+          jq -e '[.Results[]? | select((.Target // "") | contains("gradle.lockfile")) | (.Packages // [])[]] | length > 0' qa-trivy.json >/dev/null
+          rm -f qa-trivy.json
+      - name: Prepare temporary internal debug key only
+        shell: bash
+        run: |
+          set -euo pipefail
+          test ! -e debug.keystore
+          keytool -genkeypair -noprompt -keystore debug.keystore -storepass android -keypass android -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 365 -dname "CN=PocketDefend Offline QA4,C=DE"
+          chmod 600 debug.keystore
+          keytool -exportcert -alias androiddebugkey -keystore debug.keystore -storepass android > "$RUNNER_TEMP/qa4-debug-cert.der"
+          test -s "$RUNNER_TEMP/qa4-debug-cert.der"
+      - name: Build and lint only the isolated QA package
+        run: gradle --no-daemon -Ppocketdefend.offlineQa=true -Ppocketdefend.offlineQa4=true :app:lintQa :app:assembleQa
+      - name: Verify actual APK identity, permissions and signature
+        env:
+          PR_HEAD: ${{ github.event.pull_request.head.sha }}
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+          PRODUCT_PARENT: 7e7d2121878f7be1a8d0c38b11cf22c49b4520b7
+          RECIPIENT_SHA256: fdb1fafcfeb5417bc6487f6c9af22a0e9815547abe67d92268622a2b98c69eea
+        shell: bash
+        run: |
+          set -euo pipefail
+          APK=app/build/outputs/apk/qa/app-qa.apk
+          test -s "$APK"
+          mkdir -p qa-evidence
+          ANDROID_TOOLS="${ANDROID_HOME}/build-tools/36.0.0"
+          APKANALYZER="${ANDROID_HOME}/cmdline-tools/latest/bin/apkanalyzer"
+          test -x "$APKANALYZER"
+          "$APKANALYZER" manifest print "$APK" > "$RUNNER_TEMP/qa-merged-manifest.xml"
+          python3 -B scripts/verify-offline-qa.py "$RUNNER_TEMP/qa-merged-manifest.xml" --variant qa4 > qa-evidence/manifest-verification.json
+          "$ANDROID_TOOLS/aapt2" dump badging "$APK" > "$RUNNER_TEMP/qa-badging.txt"
+          grep -q "^application-label:'PocketDefend QA4'$" "$RUNNER_TEMP/qa-badging.txt"
+          "$ANDROID_TOOLS/aapt2" dump resources "$APK" > "$RUNNER_TEMP/qa-resources.txt"
+          grep -Eq 'drawable/pocketdefend_logo([[:space:]]|:|$)' "$RUNNER_TEMP/qa-resources.txt"
+          if grep -Eq 'string/(google_app_id|google_api_key|default_web_client_id|gcm_defaultSenderId|google_storage_bucket|project_id)([[:space:]]|:|$)' "$RUNNER_TEMP/qa-resources.txt"; then
+            echo '::error::QA_PROVIDER_CONFIG_PRESENT'
+            exit 1
+          fi
+          "$ANDROID_TOOLS/apksigner" verify --verbose --print-certs "$APK" > qa-evidence/apk-signature.txt
+          python3 - <<'PY'
+          import hashlib, os, pathlib, re
+          report = pathlib.Path('qa-evidence/apk-signature.txt').read_text()
+          matches = re.findall(r'^Signer #(\d+) certificate SHA-256 digest:\s*([0-9A-Fa-f]{64})\s*$', report, re.M)
+          expected = hashlib.sha256((pathlib.Path(os.environ['RUNNER_TEMP'])/'qa4-debug-cert.der').read_bytes()).hexdigest()
+          assert len(matches) == 1 and matches[0][0] == '1' and matches[0][1].lower() == expected, 'QA_DEBUG_SIGNER_MISMATCH'
+          pathlib.Path('qa-evidence/debug-certificate-sha256.txt').write_text(expected + '\n')
+          PY
+          sha256sum "$APK" > qa-evidence/apk-sha256.txt
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          {
+            echo "repository=$GITHUB_REPOSITORY"
+            echo "merge-commit=$GITHUB_SHA"
+            echo "pr-head=$PR_HEAD"
+            echo "pr-base=$PR_BASE"
+            echo "product-parent=$PRODUCT_PARENT"
+            echo "run-id=$GITHUB_RUN_ID"
+            echo "run-attempt=$GITHUB_RUN_ATTEMPT"
+            echo "recipient-pem-sha256=$RECIPIENT_SHA256"
+            echo "package=com.aistudio.formwerk.vktmrx.qa4"
+            echo "version-name=1.0-qa4"
+            echo "version-code=1"
+            echo "build=offline-qa4-internal-only"
+            echo "update-continuity=NOT_PROVEN"
+          } > qa-evidence/build-identity.txt
+      - name: Seal entire QA4 delivery in authenticated encrypted envelope
+        env:
+          RECIPIENT_SHA256: fdb1fafcfeb5417bc6487f6c9af22a0e9815547abe67d92268622a2b98c69eea
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          cert=.github/qa4-delivery-recipient.pem
+          printf '%s  %s\n' "$RECIPIENT_SHA256" "$cert" | sha256sum --check --status
+          plain="$RUNNER_TEMP/qa4-delivery.zip"
+          sealed="$RUNNER_TEMP/qa4-delivery.cms"
+          test ! -e "$plain" && test ! -e "$sealed"
+          trap 'rm -f -- "$plain"' EXIT
+          python3 - <<'PY'
+          import os, pathlib, stat, zipfile
+          members = {
+              'PocketDefend-QA4.apk': 'app/build/outputs/apk/qa/app-qa.apk',
+              'evidence/build-identity.txt': 'qa-evidence/build-identity.txt',
+              'evidence/manifest-verification.json': 'qa-evidence/manifest-verification.json',
+              'evidence/apk-signature.txt': 'qa-evidence/apk-signature.txt',
+              'evidence/apk-sha256.txt': 'qa-evidence/apk-sha256.txt',
+              'evidence/debug-certificate-sha256.txt': 'qa-evidence/debug-certificate-sha256.txt',
+          }
+          target = pathlib.Path(os.environ['RUNNER_TEMP'])/'qa4-delivery.zip'
+          with zipfile.ZipFile(target, 'x', compression=zipfile.ZIP_DEFLATED, compresslevel=6) as out:
+              for archive_name, source in members.items():
+                  item = pathlib.Path(source)
+                  info = item.lstat()
+                  assert stat.S_ISREG(info.st_mode) and info.st_size > 0
+                  out.write(item, archive_name)
+          PY
+          openssl cms -encrypt -binary -aes-256-gcm -in "$plain" -outform DER -out "$sealed" -recip "$cert" -keyopt rsa_padding_mode:oaep -keyopt rsa_oaep_md:sha256 -keyopt rsa_mgf1_md:sha256
+          test -s "$sealed"
+          echo "QA4_ENVELOPE_SHA256=$(sha256sum "$sealed" | cut -d' ' -f1)"
+          echo "QA4_ENVELOPE_BYTES=$(stat -c '%s' "$sealed")"
+      - name: Upload ciphertext only (not the APK or plaintext evidence)
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: PocketDefend-offline-qa4-encrypted-${{ github.sha }}
+          if-no-files-found: error
+          retention-days: 7
+          path: ${{ runner.temp }}/qa4-delivery.cms
+      - name: Remove ephemeral plaintext and debug signing key
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          rm -f -- debug.keystore "$RUNNER_TEMP/qa4-debug-cert.der" "$RUNNER_TEMP/qa4-delivery.zip" app/build/outputs/apk/qa/app-qa.apk
+          rm -f -- qa-evidence/build-identity.txt qa-evidence/manifest-verification.json qa-evidence/apk-signature.txt qa-evidence/apk-sha256.txt qa-evidence/debug-certificate-sha256.txt
+          rm -f -- "$RUNNER_TEMP/qa-merged-manifest.xml" "$RUNNER_TEMP/qa-badging.txt" "$RUNNER_TEMP/qa-resources.txt"
