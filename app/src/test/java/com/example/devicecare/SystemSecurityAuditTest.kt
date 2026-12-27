@@ -67,6 +67,35 @@ class SystemSecurityAuditTest {
         assertFalse(lines.any { it.contains("[VERIFIED") })
     }
 
+    @Test fun passiveBuildMetadataContract() {
+        assertEquals(36, BuildMetadataIndicatorsContract.verify())
+    }
+
+    @Test fun rootStatusNeverClaimsConfirmedRootOrCleanDevice() {
+        val sample = snapshot("2026-11-05").copy(
+            buildMetadataSignal = BuildMetadataIndicators.Signal.INDICATORS_OBSERVED,
+        )
+        assertTrue(presentSystemSecurity(sample).any {
+            it.contains("Root-Status: unbekannt") && it.contains("Hinweise beobachtet")
+        })
+        val unbound = sample.copy(origin = SystemSnapshotOrigin.NOT_PROVEN)
+        assertTrue(presentSystemSecurity(unbound).any {
+            it.contains("Root-Status: unbekannt") && it.contains("kein bestätigter lokaler Readback")
+        })
+    }
+
+    @Test fun visibleSuEntryIsOnlyAnIndicator() {
+        val sample = snapshot("2026-11-05").copy(
+            buildMetadataSignal = BuildMetadataIndicators.Signal.NO_LISTED_INDICATORS,
+            systemBinSu = BuildMetadataIndicators.PathSignal.ENTRY_OBSERVED,
+            systemXbinSu = BuildMetadataIndicators.PathSignal.NOT_PROVEN,
+        )
+        assertTrue(presentSystemSecurity(sample).any {
+            it.contains("Root-Status: unbekannt") && it.contains("1 Einträge sichtbar") &&
+                it.contains("kein Root-Nachweis")
+        })
+    }
+
     private fun snapshot(patch: String?) = SystemSecuritySnapshot(
         collectedAtMillis = today,
         androidRelease = "15",
