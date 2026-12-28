@@ -357,7 +357,7 @@ internal fun FirewallAlertsDashboardCard(
           }
           Column {
             Text(
-              text = "Aktive Firewall-Alarme",
+              text = "Firewall-Hinweise",
               style = MaterialTheme.typography.titleSmall,
               color = MaterialTheme.colorScheme.onSurface,
               modifier = Modifier.semantics { heading() },
@@ -368,7 +368,7 @@ internal fun FirewallAlertsDashboardCard(
                   !summary.isScanned -> "Wartet auf manuellen App- & Firewall-Scan"
                   summary.hasError -> summary.errorMessage ?: "Prüfung fehlgeschlagen"
                   summary.totalAlertAppsCount == 0 ->
-                    "${summary.scannedAppsCount} Apps geprüft · ${summary.activeRethinkRulesCount} aktive Regeln"
+                    "${summary.scannedAppsCount} Apps geprüft · ${summary.activeRethinkRulesCount} gewählte Vorschläge"
                   else ->
                     "${summary.totalAlertAppsCount} Hinweise in ${summary.scannedAppsCount} Apps · ${summary.activeRethinkRulesCount} Regeln"
                 },
@@ -597,7 +597,7 @@ internal fun FirewallAlertsDashboardCard(
             modifier = Modifier.size(16.dp),
           )
           Spacer(modifier = Modifier.width(6.dp))
-          Text("Rethink-Regeln")
+          Text("Firewall-Regeln")
         }
       }
     }

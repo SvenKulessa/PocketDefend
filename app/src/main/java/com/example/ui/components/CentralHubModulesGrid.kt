@@ -117,7 +117,7 @@ internal fun CentralHubModulesGrid(
         onClick = onOpenCloudSync,
       ),
       HubModuleItem(
-        title = "Rethink-Schutz",
+        title = "Firewall",
         statusText = "Firewall · DNS · Netz",
         icon = Icons.Filled.Dns,
         tag = "hub_module_rethink",

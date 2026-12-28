@@ -126,37 +126,37 @@ enum class RethinkRuleType(
   BLOCK_ALL_NETWORKS(
     rethinkFlag = "block_both",
     shortBadge = "WLAN + MOBIL",
-    rethinkMenuPath = "Rethink → Apps → App wählen → WLAN & Mobil blockieren",
+    rethinkMenuPath = "Firewall-Vorschlag · WLAN & Mobil blockieren",
   ),
   BLOCK_BACKGROUND(
     rethinkFlag = "block_background",
     shortBadge = "HINTERGRUND",
-    rethinkMenuPath = "Rethink → Apps → App wählen → Hintergrund blockieren",
+    rethinkMenuPath = "Firewall-Vorschlag · Hintergrund blockieren",
   ),
   BLOCK_SCREEN_OFF(
     rethinkFlag = "block_screen_off",
     shortBadge = "BILDSCHIRM AUS",
-    rethinkMenuPath = "Rethink → Apps → App wählen → Bei Bildschirm-Aus blockieren",
+    rethinkMenuPath = "Firewall-Vorschlag · Bei Bildschirm-Aus blockieren",
   ),
   BLOCK_MOBILE_METERED(
     rethinkFlag = "block_metered",
     shortBadge = "NUR WLAN",
-    rethinkMenuPath = "Rethink → Apps → App wählen → Mobile Daten blockieren",
+    rethinkMenuPath = "Firewall-Vorschlag · Mobile Daten blockieren",
   ),
   ENFORCE_DNS_AND_BLOCK_CLEARTEXT(
     rethinkFlag = "enforce_doh_dns",
     shortBadge = "DNS-FILTER",
-    rethinkMenuPath = "Rethink → Apps → App wählen → DNS-Filter & Tracker-Schutz",
+    rethinkMenuPath = "Firewall-Vorschlag · DNS-Filter & Tracker-Schutz",
   ),
   ISOLATE_LAN(
     rethinkFlag = "block_lan",
     shortBadge = "LAN-ISOLATION",
-    rethinkMenuPath = "Rethink → Apps → App wählen → Lokales Netzwerk (LAN) sperren",
+    rethinkMenuPath = "Firewall-Vorschlag · Lokales Netzwerk (LAN) sperren",
   ),
   PREVENTIVE_ISOLATE(
     rethinkFlag = "preventive_isolate",
     shortBadge = "VORSORGE",
-    rethinkMenuPath = "Rethink → Apps → App wählen → Vorsorglich blockieren",
+    rethinkMenuPath = "Firewall-Vorschlag · Vorsorglich blockieren",
   ),
 }
 
@@ -245,7 +245,7 @@ object RethinkFirewallRuleEngine {
         RethinkFirewallRule(
           id = "rule_preventive_isolate",
           ruleType = RethinkRuleType.PREVENTIVE_ISOLATE,
-          title = "Vorsorglich in Rethink sperren",
+          title = "Vorsorgliche Sperre prüfen",
           rethinkSettingPath = RethinkRuleType.PREVENTIVE_ISOLATE.rethinkMenuPath,
           rethinkCompatCode = "rethink://rule/${app.packageName}/block_both",
           reason =
@@ -475,7 +475,7 @@ object RethinkFirewallRuleEngine {
         rethinkCompatCode = "rethink://rule/${app.packageName}/enforce_doh_dns",
         reason =
           if (networkActivity.usesCleartextTraffic) {
-            "App erlaubt unverschlüsselte HTTP-Verbindungen — filtert Tracker-Domains und schützt Namensauflösungen über Rethink-DNS."
+            "App erlaubt unverschlüsselte HTTP-Verbindungen — ein DNS-Filter kann bekannte Tracker sperren, verschlüsselt aber kein HTTP."
           } else {
             "Filtert bekannte Tracking- und Werbedomains dieser App ohne die reguläre Nutzung zu blockieren."
           },
@@ -539,12 +539,12 @@ object RethinkFirewallRuleEngine {
     val effective = resolveEffectiveStates(rules, overrides)
     val activeRules = rules.filter { effective[it.id] == true }
     return buildString {
-      appendLine("Rethink-Firewall-Regeln für ${app.appName} (${app.packageName})")
+      appendLine("Firewall-Vorschläge für ${app.appName} (${app.packageName})")
       if (activeRules.isEmpty()) {
         appendLine("• Keine Sperrregeln ausgewählt (Standardzugriff)")
       } else {
         activeRules.forEach { rule ->
-          appendLine("• [AKTIV] ${rule.title} (${rule.ruleType.rethinkFlag}) — ${rule.rethinkSettingPath}")
+          appendLine("• [GEWÄHLT] ${rule.title} (${rule.ruleType.rethinkFlag}) — ${rule.rethinkSettingPath}")
         }
       }
     }.trimEnd()

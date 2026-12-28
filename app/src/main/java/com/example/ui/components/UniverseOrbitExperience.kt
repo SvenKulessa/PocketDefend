@@ -135,7 +135,7 @@ enum class UniverseDiagnosticCategory(
     title = "Netz & Firewall",
     shortLabel = "Netzwerk",
     summary = "Klare Empfehlungen für Firewall-Regeln, DNS-Filter und Netzwerksicherheit.",
-    actionLabel = "Netzwerk-Empfehlungen",
+    actionLabel = "Firewall öffnen",
     accentColor = Color(0xFF00E6FF),
     icon = Icons.Filled.Dns,
   ),
@@ -269,7 +269,7 @@ private fun resolveCategoryReadout(
           } else if (sensitiveCount > 0) "3 PROFILE" else "EMPFEHLUNG",
         detail =
           if (alertSummary.isScanned && !alertSummary.hasError) {
-            "${alertSummary.activeRethinkRulesCount} Rethink-Regeln aktiv · ${alertSummary.blockedAppsCount} Vollsperren empfohlen"
+            "${alertSummary.activeRethinkRulesCount} Firewall-Vorschläge gewählt · ${alertSummary.blockedAppsCount} Vollsperren empfohlen"
           } else if (sensitiveCount > 0) {
             "$sensitiveCount sensible App(s) · abgestimmte Firewall- & DNS-Regeln"
           } else {

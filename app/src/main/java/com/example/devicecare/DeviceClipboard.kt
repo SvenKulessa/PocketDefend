@@ -191,7 +191,7 @@ object DiagnosticClipboardFormatter {
     recommendations: List<RethinkSettingRecommendation>,
     scanSummaryLine: String? = null,
   ): String = buildString {
-    appendLine("Rethink-Schutzprofil: ${profile.title}")
+    appendLine("Firewall-Profil: ${profile.title}")
     appendLine(profile.subtitle)
     if (!scanSummaryLine.isNullOrBlank()) {
       appendLine("App-Abgleich: $scanSummaryLine")

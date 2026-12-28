@@ -85,8 +85,8 @@ fun buildQuickNavigationEntries(): List<QuickNavEntry> =
     QuickNavEntry(
       id = "rethink_guide",
       route = "rethink_guide",
-      title = "Firewall-Empfehlungen",
-      plainSubtitle = "Klare Einstellungsempfehlungen für Alltag, Datenschutz oder Verdachtsfall",
+      title = "Firewall",
+      plainSubtitle = "Lokaler DNS-Test (nur Debug), Schutzstufen und Empfehlungen",
       icon = Icons.Filled.Dns,
       isTopLevel = true,
     ),

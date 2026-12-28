@@ -167,7 +167,7 @@ fun ArchitectureScreen(
                 ),
             ) {
               Image(
-                painter = painterResource(id = R.drawable.img_module_layout),
+                painter = painterResource(id = R.drawable.devicecare_universe_hero),
                 contentDescription = "Architektur-Komposition",
                 modifier = Modifier.fillMaxWidth().height(140.dp),
                 contentScale = ContentScale.Crop,
