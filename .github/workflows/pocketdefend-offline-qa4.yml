@@ -29,14 +29,15 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
-          fetch-depth: 2
+          fetch-depth: 3
       - name: Bind exact QA4 candidate lineage and recipient
         env:
           PR_HEAD: ${{ github.event.pull_request.head.sha }}
           PR_BASE: ${{ github.event.pull_request.base.sha }}
           EXPECTED_BASE: c869b67c851487129e97780406201fb6f5e176a5
           EXPECTED_PRODUCT: 7e7d2121878f7be1a8d0c38b11cf22c49b4520b7
-          RECIPIENT_SHA256: fdb1fafcfeb5417bc6487f6c9af22a0e9815547abe67d92268622a2b98c69eea
+          EXPECTED_PREVIOUS_QA4: ab22ea792abd64fc7c473209b7608dee47384e71
+          RECIPIENT_SHA256: 8e418fdf01541f83cd4c54ee4b74125b9cd0cd11aef8be0d5814c26978500b81
         shell: bash
         run: |
           set -euo pipefail
@@ -50,7 +51,15 @@ jobs:
           product_child="$(git cat-file -p "$PR_HEAD")"
           mapfile -t parents < <(printf '%s\n' "$product_child" | sed -n 's/^parent //p')
           test "${#parents[@]}" -eq 1
+          test "${parents[0]}" = "$EXPECTED_PREVIOUS_QA4"
+          previous_qa4="$(git cat-file -p "$EXPECTED_PREVIOUS_QA4")"
+          mapfile -t parents < <(printf '%s\n' "$previous_qa4" | sed -n 's/^parent //p')
+          test "${#parents[@]}" -eq 1
           test "${parents[0]}" = "$EXPECTED_PRODUCT"
+          mapfile -t changed < <(git diff --name-only "$EXPECTED_PREVIOUS_QA4" "$PR_HEAD")
+          test "${#changed[@]}" -eq 2
+          test "${changed[0]}" = '.github/qa4-delivery-recipient.pem'
+          test "${changed[1]}" = '.github/workflows/pocketdefend-offline-qa4.yml'
           cert=.github/qa4-delivery-recipient.pem
           test -f "$cert" && test ! -L "$cert"
           printf '%s  %s\n' "$RECIPIENT_SHA256" "$cert" | sha256sum --check --status
@@ -150,7 +159,7 @@ jobs:
           PR_HEAD: ${{ github.event.pull_request.head.sha }}
           PR_BASE: ${{ github.event.pull_request.base.sha }}
           PRODUCT_PARENT: 7e7d2121878f7be1a8d0c38b11cf22c49b4520b7
-          RECIPIENT_SHA256: fdb1fafcfeb5417bc6487f6c9af22a0e9815547abe67d92268622a2b98c69eea
+          RECIPIENT_SHA256: 8e418fdf01541f83cd4c54ee4b74125b9cd0cd11aef8be0d5814c26978500b81
         shell: bash
         run: |
           set -euo pipefail
@@ -198,7 +207,7 @@ jobs:
           } > qa-evidence/build-identity.txt
       - name: Seal entire QA4 delivery in authenticated encrypted envelope
         env:
-          RECIPIENT_SHA256: fdb1fafcfeb5417bc6487f6c9af22a0e9815547abe67d92268622a2b98c69eea
+          RECIPIENT_SHA256: 8e418fdf01541f83cd4c54ee4b74125b9cd0cd11aef8be0d5814c26978500b81
         shell: bash
         run: |
           set -euo pipefail
