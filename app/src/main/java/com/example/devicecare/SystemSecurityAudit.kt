@@ -3,6 +3,9 @@ package com.example.devicecare
 import android.content.Context
 import android.content.pm.PackageManager
 import android.os.Build
+import android.system.ErrnoException
+import android.system.Os
+import android.system.OsConstants
 import android.webkit.WebView
 import java.text.ParsePosition
 import java.text.SimpleDateFormat
@@ -26,6 +29,9 @@ data class SystemSecuritySnapshot(
   val webViewVersion: String?,
   val webViewProvider: String?,
   val origin: SystemSnapshotOrigin = SystemSnapshotOrigin.NOT_PROVEN,
+  val buildMetadataSignal: BuildMetadataIndicators.Signal = BuildMetadataIndicators.Signal.NOT_PROVEN,
+  val systemBinSu: BuildMetadataIndicators.PathSignal = BuildMetadataIndicators.PathSignal.NOT_PROVEN,
+  val systemXbinSu: BuildMetadataIndicators.PathSignal = BuildMetadataIndicators.PathSignal.NOT_PROVEN,
 ) {
   val contractVersion: String = SYSTEM_UPDATE_EVIDENCE_VERSION
 }
@@ -77,7 +83,23 @@ class AndroidSystemSecurityReader(
       webViewVersion = bounded(webView?.versionName),
       webViewProvider = webView?.packageName?.takeIf { it.matches(Regex("[A-Za-z0-9_.]{1,128}")) },
       origin = SystemSnapshotOrigin.LOCAL_SYSTEM_API,
+      buildMetadataSignal = BuildMetadataIndicators.classify(Build.TYPE, Build.TAGS),
+      systemBinSu = observeSuEntry("/system/bin/su"),
+      systemXbinSu = observeSuEntry("/system/xbin/su"),
     )
+  }
+
+  /** Metadata only at two fixed OS paths; never follows the final link or opens the entry. */
+  private fun observeSuEntry(path: String): BuildMetadataIndicators.PathSignal = try {
+    val mode = Os.lstat(path).st_mode
+    if (OsConstants.S_ISREG(mode) || OsConstants.S_ISLNK(mode)) {
+      BuildMetadataIndicators.PathSignal.ENTRY_OBSERVED
+    } else BuildMetadataIndicators.PathSignal.NOT_PROVEN
+  } catch (error: ErrnoException) {
+    if (error.errno == OsConstants.ENOENT) BuildMetadataIndicators.PathSignal.NOT_FOUND_REPORTED
+    else BuildMetadataIndicators.PathSignal.NOT_PROVEN
+  } catch (_: RuntimeException) {
+    BuildMetadataIndicators.PathSignal.NOT_PROVEN
   }
 
   @Suppress("DEPRECATION")
@@ -115,6 +137,8 @@ fun presentSystemSecurity(snapshot: SystemSecuritySnapshot): List<String> {
     "Evidence: ${snapshot.contractVersion} · UTC $utc",
     "Herkunft: ${if (localReadback) "LOKAL_SYSTEM_API (kein externes Attest)" else "NOT_PROVEN (Snapshot nicht an Gerät gebunden)"}",
     "Android: ${if (localReadback) "${snapshot.androidRelease} (API ${snapshot.apiLevel}) [VERIFIED: System-API]" else "NOT_PROVEN (kein bestätigter lokaler Readback)"}",
+    BuildMetadataIndicators.presentCombined(localReadback, snapshot.buildMetadataSignal,
+      snapshot.systemBinSu, snapshot.systemXbinSu),
     "Sicherheitspatch: ${if (localReadback) snapshot.securityPatch ?: "nicht verfügbar" else "NOT_PROVEN"} — $patchAssessment",
     "Google Play-Dienste: ${installed(snapshot.playServicesVersion)}",
     "Google Play Store: ${installed(snapshot.playStoreVersion)}",

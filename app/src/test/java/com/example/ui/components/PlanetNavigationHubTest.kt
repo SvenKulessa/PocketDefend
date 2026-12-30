@@ -20,6 +20,10 @@ import org.robolectric.annotation.Config
 class PlanetNavigationHubTest {
   @get:Rule val rule = createComposeRule()
 
+  @Test fun adaptiveGridWidthAndFontScale() {
+    PlanetGridLayoutContract.verify()
+  }
+
   @Test fun allSevenPlanetsOpenDistinctExistingCategoriesWithoutScan() {
     val opened = mutableListOf<UniverseDiagnosticCategory>()
     var settings = 0
