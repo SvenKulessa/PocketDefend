@@ -148,3 +148,7 @@ No network, cloud, VPN, backup or production-key activation in the offline test.
 Private QA evidence stays private. Actual device UX/Frame-Time acceptance of
 #51 and device VPN/consent acceptance of #38 remain separate; check any shared
 file scope before sequential integration. No root-policy or gate relaxation.
+
+## ACOPY invocation syntax — U7-ACODE-ROUTING R7
+
+For owner-authorized noninteractive Android terminal work, perform a syntax preflight before presenting the single copyable block. Use `acopy COMMAND [ARG...]`; for multi-step scripts use `acopy sh -s <<'ACODE'` with the exact closing delimiter `ACODE` on its own line. Diagnostics: `acopy --probe` or `acopy --config`; redact sensitive output. Argumentless `acopy` and `COMMAND | acopy` are prohibited. Do not capture interactive authentication, credentials or keys. Keep actual task/UTC/SHA/exit evidence, native clipboard ACK, bridge ACK and independent target readback distinct. Syntax validity is not execution/admission. The existing project policy, isolation, device, CI, security, cost and HOLD requirements remain unchanged. No new runtime, registry, permission, workflow or mandatory check.
